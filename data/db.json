@@ -530,6 +530,15 @@
       "typeId": "u_bules09u",
       "date": "2026-12-23",
       "comment": "Не может ответить не на какой вопрос"
+    },
+    {
+      "id": "u_1u0zd4y9",
+      "studentId": "u_k95hsa7q",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
     }
   ],
   "settings": {},
