@@ -314,6 +314,15 @@
       "typeId": "u_bules09u",
       "date": "2026-12-23",
       "comment": ""
+    },
+    {
+      "id": "u_i44pt2zi",
+      "studentId": "u_q24m607k",
+      "subjectId": "u_6twkghmn",
+      "value": 5,
+      "typeId": "u_bules09u",
+      "date": "2026-12-23",
+      "comment": ""
     }
   ],
   "settings": {}
