@@ -75,7 +75,12 @@
   .tbl .act .btn{margin-left:4px}
   .muted{color:var(--muted)}
 
-  .chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-width:220px}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .colh{font-size:12px;white-space:nowrap;vertical-align:top;padding-top:7px!important}
+  .colh b{display:block;font-size:13px}
+  .colh small{display:block;opacity:.65;font-weight:600}
+  .colx{border:0;background:none;color:#aab2bf;cursor:pointer;font-size:13px;line-height:1;padding:0 3px;margin-left:2px}
+  .colx:hover{color:#c0392b}
   .chip{display:inline-flex;align-items:baseline;justify-content:center;gap:1px;min-width:30px;height:28px;padding:0 6px;line-height:26px;border:1px solid;border-radius:3px;font-weight:700;font-size:14px}
   .chip sub{font-size:9px;font-weight:600;opacity:.75;margin-left:1px}
   .chip.ed{cursor:pointer}
@@ -345,6 +350,24 @@
   const classOf = st => byId(S.classes, st.classId);
   const typeOf = id => byId(S.types, id) || { name: '—', short: '?', weight: 1 };
   const weighted = () => { const sc = mySchool(); return sc ? sc.weighted !== false : true; };
+
+  /* Столбцы журнала: явно добавленные (дата + вид работы) + столбцы,
+     которые автоматически видны из уже существующих оценок. */
+  const explicitCols = () => (Array.isArray(S.columns) ? S.columns : []);
+  function journalColumns(cls, sub) {
+    const out = [], seen = new Set();
+    const push = (date, typeId, id) => {
+      const k = date + '|' + typeId;
+      if (seen.has(k)) return;
+      seen.add(k);
+      out.push({ date, typeId, id: id || null });
+    };
+    explicitCols().forEach(c => { if (c.classId === cls.id && c.subjectId === sub.id) push(c.date, c.typeId, c.id); });
+    const stIds = new Set(studentsOf(cls.id).map(s => s.id));
+    S.grades.forEach(g => { if (g.subjectId === sub.id && stIds.has(g.studentId)) push(g.date, g.typeId, null); });
+    const list = ui.type && ui.type !== 'all' ? out.filter(c => c.typeId === ui.type) : out;
+    return list.sort((a, b) => a.date.localeCompare(b.date) || typeOf(a.typeId).name.localeCompare(typeOf(b.typeId).name));
+  }
 
   function avg(list) {
     if (!list.length) return null;
@@ -848,22 +871,48 @@
       return { title: 'Журнал оценок', html: classSel() + empty('Нет предметов. Добавьте их в разделе «Предметы» или через автонастройку.') };
     const sub = byId(subs, ui.subjectId) || subs[0]; ui.subjectId = sub.id;
     const editable = role === 'teacher';
+    const canCol = role === 'teacher' || role === 'director';
+    const cols = journalColumns(cls, sub);
 
     const list = studentsOf(cls.id).filter(s => s.name.toLowerCase().includes(ui.search.toLowerCase()));
     const avgs = [];
     const body = list.map((st, i) => {
       const gs = gradesOf(st.id, sub.id, { type: ui.type });
       const a = avg(gs); if (a != null) avgs.push(a);
-      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(st.name)}</td>
-        <td><div class="chips">${gs.map(g => chip(g, editable)).join('')}${editable ? `<button class="addg" data-act="addGrade" data-st="${esc(st.id)}" title="Поставить оценку">+</button>` : ''}</div></td>
+      const cells = cols.map(c => {
+        const inCell = gs.filter(g => g.date === c.date && g.typeId === c.typeId);
+        if (inCell.length) return `<td class="c"><div class="chips">${inCell.map(g => chip(g, editable)).join('')}</div></td>`;
+        return `<td class="c">${editable
+          ? `<button class="addg" data-act="addGrade" data-st="${esc(st.id)}" data-date="${c.date}" data-type="${esc(c.typeId)}" title="Поставить оценку в столбец ${esc(fmtDate(c.date))}">+</button>`
+          : ''}</td>`;
+      }).join('');
+      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(st.name)}</td>${cells}
         <td class="c">${score(a)}</td><td class="c"><b>${fin(a)}</b></td></tr>`;
     }).join('');
 
     const typeOpts = schoolTypes().map(t => `<option value="${esc(t.id)}" ${ui.type === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
 
+    const head = '<th>№</th><th>Ученик</th>' + cols.map(c => {
+      const t = typeOf(c.typeId);
+      const hasGrades = S.grades.some(g => g.subjectId === sub.id && g.date === c.date && g.typeId === c.typeId
+        && studentsOf(cls.id).some(s => s.id === g.studentId));
+      const x = canCol && c.id && !hasGrades
+        ? `<button class="colx noprint" data-act="delColumn" data-id="${esc(c.id)}" title="Удалить столбец">×</button>` : '';
+      return `<th class="c colh" title="${esc(fmtDate(c.date))} · ${esc(t.name)}"><b>${esc(fmtDate(c.date).slice(0, 5))}</b><small>${esc(t.short)}</small>${x}</th>`;
+    }).join('') + '<th class="c">Средний балл</th><th class="c">Итоговая</th>';
+
+    const note = editable
+      ? (cols.length
+          ? 'Нажмите «+» в пустой ячейке, чтобы поставить оценку именно в этот столбец; на существующую оценку — чтобы изменить или удалить её. Быстрый ввод: клавиши 2–5 и Enter.'
+          : 'Пока нет столбцов — нажмите «＋ Столбец» сверху: выберите дату и вид работы (по умолчанию ДЗ), и в журнале появится столбец для оценок.')
+      : (cols.length
+          ? 'Режим просмотра: редактирование оценок доступно учителям этого класса.'
+          : 'Оценки ставит учитель. Столбцы (дата + вид работы) добавляются кнопкой «＋ Столбец».');
+
     return {
       title: 'Журнал оценок',
-      actions: `<button class="btn" data-act="aiStudents" title="Случайная генерация учеников">ИИ-ученики</button>`,
+      actions: (canCol ? `<button class="btn primary" data-act="addColumn" title="Добавить столбец: дата и вид работы">＋ Столбец</button>` : '') +
+        `<button class="btn" data-act="aiStudents" title="Случайная генерация учеников">ИИ-ученики</button>`,
       html: `
       <div class="panel"><div class="toolbar">
         <label class="tf">Класс<select data-ui="classId">${classes.map(c =>
@@ -876,12 +925,10 @@
         <label class="chk"><input type="checkbox" data-set="weighted" ${weighted() ? 'checked' : ''}> Учитывать вес работ</label>
       </div></div>
       <div class="panel"><h2>${esc(sub.name)} <span class="muted" style="font-weight:400">— ${esc(cls.name)}</span></h2>
-        ${list.length ? tbl('<th>№</th><th>Ученик</th><th>Оценки</th><th class="c">Средний балл</th><th class="c">Итоговая</th>', body,
-          `<td></td><td colspan="2">Средний балл класса</td><td class="c">${score(mean(avgs))}</td><td></td>`) : '<div class="empty">Ученики не найдены</div>'}
+        ${list.length ? tbl(head, body,
+          `<td></td><td colspan="${cols.length + 1}">Средний балл класса</td><td class="c">${score(mean(avgs))}</td><td></td>`) : '<div class="empty">Ученики не найдены</div>'}
       </div>
-      <div class="note">${editable
-        ? 'Нажмите «+» рядом с учеником, чтобы поставить оценку. Нажмите на существующую оценку, чтобы изменить или удалить её. Подсказка: в окне оценки можно нажимать клавиши 2–5 и Enter.'
-        : 'Режим просмотра: редактирование оценок доступно учителям этого класса.'}</div>`
+      <div class="note">${note}</div>`
     };
   }
 
@@ -1135,7 +1182,7 @@
     });
   }
 
-  function gradeForm(stId, gradeId) {
+  function gradeForm(stId, gradeId, preset) {
     if (role !== 'teacher') return;
     const st = byId(S.students, stId), sub = byId(S.subjects, ui.subjectId);
     if (!st || !sub) return;
@@ -1145,7 +1192,10 @@
     openForm({
       title: g ? 'Изменение оценки' : 'Новая оценка', sub: `${st.name} · ${sub.name}`, noFocus: true,
       values: g ? { value: g.value, typeId: g.typeId, date: g.date, comment: g.comment || '' }
-                : { value: 5, typeId: last.type && byId(types, last.type) ? last.type : types[0].id, date: last.date || todayStr(), comment: '' },
+                : { value: 5,
+                    typeId: preset && preset.typeId ? preset.typeId : (last.type && byId(types, last.type) ? last.type : types[0].id),
+                    date: preset && preset.date ? preset.date : (last.date || todayStr()),
+                    comment: '' },
       fields: [
         { key: 'value', type: 'grade', label: 'Оценка' },
         { key: 'typeId', type: 'select', label: 'Вид работы', options: types.map(t => ({ value: t.id, label: `${t.name} (вес ${t.weight})` })) },
@@ -1161,6 +1211,38 @@
         });
       },
       onDelete: g ? () => doCommit(() => { S.grades = S.grades.filter(x => x.id !== g.id); }, 'Оценка удалена') : null
+    });
+  }
+
+  /* Новый столбец журнала: дата + вид работы (по умолчанию — ДЗ) */
+  function columnForm() {
+    const classes = scopeClasses();
+    if (!classes.length) return toast('Нет классов');
+    const cls = byId(classes, ui.classId) || classes[0];
+    const subs = schoolSubjects();
+    if (!subs.length) return toast('Нет предметов');
+    const sub = byId(subs, ui.subjectId) || subs[0];
+    const types = schoolTypes();
+    if (!types.length) return toast('Сначала добавьте вид работы в разделе «Виды работ»');
+    const defType = (last.type && byId(types, last.type)) ? last.type
+      : (types.find(t => /домаш/i.test(t.name)) || types[0]).id;
+    openForm({
+      title: 'Новый столбец журнала', sub: `${cls.name} · ${sub.name}`,
+      values: { date: last.date || todayStr(), typeId: defType },
+      fields: [
+        { key: 'date', type: 'date', label: 'Дата', required: true },
+        { key: 'typeId', type: 'select', label: 'Вид работы', options: types.map(t => ({ value: t.id, label: `${t.name} (вес ${t.weight})` })) }
+      ],
+      onSave: v => {
+        if (!v.date) return 'Укажите дату столбца';
+        if (journalColumns(cls, sub).some(c => c.date === v.date && c.typeId === v.typeId))
+          return 'Такой столбец уже есть';
+        last.date = v.date; last.type = v.typeId;
+        return commit(() => {
+          if (!Array.isArray(S.columns)) S.columns = [];
+          S.columns.push({ id: uid(), classId: cls.id, subjectId: sub.id, date: v.date, typeId: v.typeId });
+        });
+      }
     });
   }
 
@@ -1261,8 +1343,18 @@
     resetPeriod: () => { ui.from = ui.to = ''; render(); },
     wizard: () => openWizard(),
 
-    addGrade: el => gradeForm(el.dataset.st),
+    addGrade: el => gradeForm(el.dataset.st, null,
+      el.dataset.date ? { date: el.dataset.date, typeId: el.dataset.type } : null),
     editGrade: el => { const g = byId(S.grades, el.dataset.id); if (g) gradeForm(g.studentId, g.id); },
+    addColumn: () => columnForm(),
+    delColumn: el => {
+      const c = byId(explicitCols(), el.dataset.id);
+      if (!c) return;
+      const stIds = new Set(studentsOf(c.classId).map(s => s.id));
+      const has = S.grades.some(g => g.subjectId === c.subjectId && g.date === c.date && g.typeId === c.typeId && stIds.has(g.studentId));
+      if (has) return;
+      doCommit(() => { S.columns = explicitCols().filter(x => x.id !== c.id); }, 'Столбец удалён');
+    },
 
     addStudent: () => studentForm(null),
     editStudent: el => { const s = byId(S.students, el.dataset.id); if (s) studentForm(s); },

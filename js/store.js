@@ -73,7 +73,7 @@
   function emptyDb() {
     return {
       version: 2, users: [], schools: [], inviteCodes: [],
-      classes: [], subjects: [], students: [], types: [], grades: [], settings: {}
+      classes: [], subjects: [], students: [], types: [], grades: [], columns: [], settings: {}
     };
   }
 

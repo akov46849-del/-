@@ -66,7 +66,7 @@ const getDb = window => JSON.parse(window.localStorage.getItem('eDiary_db_mock')
 const submit = (window, form) => form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
 
 function emptyDb() {
-  return { version: 2, users: [], schools: [], inviteCodes: [], classes: [], subjects: [], students: [], types: [], grades: [], settings: {} };
+  return { version: 2, users: [], schools: [], inviteCodes: [], classes: [], subjects: [], students: [], types: [], grades: [], columns: [], settings: {} };
 }
 
 async function makeUser(login, pass, extra) {
@@ -257,18 +257,57 @@ async function main() {
   t('S6: у нет разделов управления школой', !dom.window.document.querySelector('[data-nav="staff"]') && !dom.window.document.querySelector('[data-nav="classes"]'));
 
   dom.window.document.querySelector('[data-nav="journal"]').click();
+  await waitFor(() => dom.window.document.getElementById('title').textContent === 'Журнал оценок');
+  t('S6: журнал без столбцов — подсказка про «＋ Столбец»',
+    /Столбец/.test(dom.window.document.getElementById('content').textContent) && !dom.window.document.querySelector('.addg'));
+  t('S6: кнопка «＋ Столбец» вверху журнала', !!dom.window.document.querySelector('[data-act="addColumn"]'));
+
+  /* добавляем первый столбец: дата + вид работы */
+  dom.window.document.querySelector('[data-act="addColumn"]').click();
+  await waitFor(() => dom.window.document.getElementById('f_date'));
+  dom.window.document.getElementById('f_date').value = '2027-01-15';
+  dom.window.document.querySelector('[data-m="save"]').click();
   await waitFor(() => dom.window.document.querySelector('.addg'));
-  t('S6: журнал учителя — кнопка оценки есть', true);
+  t('S6: столбец появился в журнале',
+    !!dom.window.document.querySelector('.colh') && dom.window.document.querySelector('.colh').textContent.includes('15.01'));
+
+  /* оценка идёт ровно в этот столбец */
   dom.window.document.querySelector('.addg').click();
   await waitFor(() => dom.window.document.querySelector('.gsel'));
   t('S6: окно оценки открылось', true);
+  t('S6: окно оценки предзаполняет дату столбца', dom.window.document.getElementById('f_date').value === '2027-01-15');
   dom.window.document.querySelector('[data-m="save"]').click();
   await waitFor(() => dom.window.document.querySelector('.chip'));
   t('S6: оценка 5 поставлена', dom.window.document.querySelector('.chip').textContent.startsWith('5'));
   t('S6: оценка применена мгновенно — локально, до записи в базу', getDb(dom.window).grades.length === 0);
   await waitFor(() => getDb(dom.window).grades.length === 1); /* фоновая запись */
-  const db6b = getDb(dom.window);
-  t('S6: оценка в базе', db6b.grades.length === 1 && db6b.grades[0].studentId === 'st1' && db6b.grades[0].value === 5);
+  let db6b = getDb(dom.window);
+  t('S6: оценка в базе — в своём столбце',
+    db6b.grades.length === 1 && db6b.grades[0].studentId === 'st1' && db6b.grades[0].value === 5 && db6b.grades[0].date === '2027-01-15');
+
+  /* второй столбец: оценка не смещается на соседнюю дату */
+  dom.window.document.querySelector('[data-act="addColumn"]').click();
+  await waitFor(() => dom.window.document.getElementById('f_date'));
+  dom.window.document.getElementById('f_date').value = '2027-02-20';
+  dom.window.document.querySelector('[data-m="save"]').click();
+  await waitFor(() => dom.window.document.querySelectorAll('.colh').length === 2);
+  t('S6: второй столбец добавлен', true);
+  t('S6: первая оценка осталась в своём столбце', dom.window.document.querySelectorAll('.chip').length === 1);
+  dom.window.document.querySelector('.addg').click(); /* пустая ячейка второго столбца */
+  await waitFor(() => dom.window.document.querySelector('.gsel'));
+  t('S6: окно оценки — дата второго столбца', dom.window.document.getElementById('f_date').value === '2027-02-20');
+  dom.window.document.querySelector('#modal .v4').click();
+  dom.window.document.querySelector('[data-m="save"]').click();
+  await waitFor(() => dom.window.document.querySelectorAll('.chip').length === 2);
+  t('S6: вторая оценка применена мгновенно — до записи в базу', getDb(dom.window).grades.length === 1);
+  await waitFor(() => getDb(dom.window).grades.length === 2); /* фоновая запись */
+  db6b = getDb(dom.window);
+  t('S6: оценки в разных столбцах — даты не смещаются',
+    !!db6b.grades.find(g => g.date === '2027-01-15' && g.value === 5) &&
+    !!db6b.grades.find(g => g.date === '2027-02-20' && g.value === 4));
+  const chips6 = Array.from(dom.window.document.querySelectorAll('.chip'));
+  t('S6: в каждой ячейке своя оценка',
+    chips6.length === 2 && chips6.some(c => c.textContent.startsWith('5')) && chips6.some(c => c.textContent.startsWith('4')));
 
   /* ИИ-ученики у учителя */
   t('S6: кнопка ИИ-ученики в журнале учителя', !!dom.window.document.querySelector('[data-act="aiStudents"]'));
