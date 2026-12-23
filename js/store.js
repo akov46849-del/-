@@ -59,6 +59,7 @@
     return fetch('https://api.github.com' + path, {
       method: opts.method || 'GET',
       headers: headers,
+      cache: 'no-store', /* не кэшировать ответы API — иначе страница кода увидит устаревшую базу */
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
     }).then(function (r) {
       if (r.status === 401 || r.status === 403) throw mkErr('AUTH', 'Токен без доступа: проверьте, что выбран этот репозиторий и права Contents: Read and write');
