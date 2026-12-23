@@ -602,6 +602,15 @@
       "typeId": "u_b3n3hpuz",
       "date": "2026-12-23",
       "comment": ""
+    },
+    {
+      "id": "u_7ygg3wer",
+      "studentId": "u_fw1vi2x8",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
     }
   ],
   "settings": {},
