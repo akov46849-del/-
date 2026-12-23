@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вход — Электронный журнал</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/site.css">
+<script src="js/auth.js"></script>
+<script>if (Auth.current()) location.replace('app.html');</script>
+</head>
+<body class="login-body">
+
+<div class="login-card">
+  <div class="login-brand">📒 Электронный журнал</div>
+  <h1>Вход в систему</h1>
+  <p class="sub">Введите логин и пароль для доступа к панели управления.</p>
+
+  <form id="loginForm" novalidate>
+    <label class="field" for="login">Логин
+      <input type="text" id="login" name="login" autocomplete="username" placeholder="admin" required autofocus>
+    </label>
+    <label class="field" for="password">Пароль
+      <span class="pw-wrap">
+        <input type="password" id="password" name="password" autocomplete="current-password" placeholder="••••••" required>
+        <button type="button" class="pw-toggle" id="pwToggle" tabindex="-1">Показать</button>
+      </span>
+    </label>
+
+    <div class="err" id="err" hidden>Неверный логин или пароль. Попробуйте ещё раз.</div>
+
+    <button class="btn btn-primary btn-block btn-lg" type="submit">Войти</button>
+  </form>
+
+  <div class="hint">Демо-доступ: <b>admin</b> / <b>admin</b></div>
+  <a class="back" href="index.html">← На главную страницу</a>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var form = document.getElementById('loginForm'),
+      loginEl = document.getElementById('login'),
+      passEl = document.getElementById('password'),
+      err = document.getElementById('err'),
+      toggle = document.getElementById('pwToggle');
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (Auth.login(loginEl.value, passEl.value)) {
+      location.href = 'app.html';
+      return;
+    }
+    err.hidden = false;
+    err.classList.remove('shake');
+    void err.offsetWidth;      /* перезапуск анимации */
+    err.classList.add('shake');
+    passEl.value = '';
+    passEl.focus();
+  });
+
+  toggle.addEventListener('click', function () {
+    var show = passEl.type === 'password';
+    passEl.type = show ? 'text' : 'password';
+    toggle.textContent = show ? 'Скрыть' : 'Показать';
+  });
+})();
+</script>
+
+</body>
+</html>
