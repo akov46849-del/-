@@ -20,6 +20,7 @@
   button,input,select,textarea{font:inherit;color:inherit}
 
   .app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+  .app[hidden]{display:none}
   .side{background:var(--nav);color:var(--nav-text);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;overflow-y:auto}
   .brand{padding:22px 20px 18px;border-bottom:1px solid #263142}
   .brand b{display:block;color:#fff;font-size:16px;font-weight:600;letter-spacing:.02em}
@@ -39,7 +40,7 @@
   .top .crumb{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
   .top h1{margin:0;font-size:20px;font-weight:600}
   .top .sp{flex:1}
-  .mode{font-size:11px;text-transform:uppercase;letter-spacing:.08em;border:1px solid var(--accent);color:var(--accent);padding:3px 8px;border-radius:3px}
+  .mode{font-size:11px;text-transform:uppercase;letter-spacing:.08em;border:1px solid var(--accent);color:var(--accent);padding:3px 8px;border-radius:3px;white-space:nowrap}
   .content{padding:24px 28px 40px;max-width:1360px;width:100%}
 
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;margin-bottom:18px}
@@ -123,8 +124,26 @@
   .gsel button{flex:1;padding:10px 0;font-size:20px;font-weight:700;border:1px solid;border-radius:3px;cursor:pointer;opacity:.5}
   .gsel button.sel{opacity:1;box-shadow:0 0 0 2px var(--ink)}
 
-  #toast{position:fixed;right:20px;bottom:20px;background:#1b2330;color:#fff;padding:10px 16px;border-radius:3px;font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:60}
+  #toast{position:fixed;right:20px;bottom:20px;background:#1b2330;color:#fff;padding:10px 16px;border-radius:3px;font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:60;max-width:340px}
   #toast.show{opacity:1;transform:none}
+
+  /* загрузка */
+  #boot{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:var(--bg);color:var(--muted);z-index:40;padding:20px;text-align:center}
+  #boot .spinner{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* автонастройка */
+  .wz-sub{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px}
+  .wz-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+  .wz-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;min-height:28px}
+  .wz-chip{background:#e3eaf4;color:var(--accent);border:1px solid #b9c9e0;padding:4px 10px;border-radius:3px;font-size:13px;cursor:pointer}
+  .wz-chip:hover{background:var(--r2-bg);color:var(--r2);border-color:var(--r2-b)}
+  .wz-subj{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px;max-height:300px;overflow-y:auto;border:1px solid var(--line2);border-radius:3px;padding:10px}
+
+  /* код */
+  .bigcode{font-family:ui-monospace,Consolas,monospace;font-size:30px;letter-spacing:.25em;text-align:center;padding:18px;background:#f4f7fb;border:1px dashed #8fb0dc;border-radius:4px;margin-bottom:10px;color:var(--accent);font-weight:700}
+  .code-row{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line2);font-size:13px;flex-wrap:wrap}
+  .code-row code{font-family:ui-monospace,Consolas,monospace;font-weight:700;letter-spacing:.1em;font-size:15px}
 
   @media(max-width:860px){
     .app{grid-template-columns:1fr}
@@ -141,11 +160,15 @@
     body{background:#fff}
   }
 </style>
+<script src="js/store.js"></script>
 <script src="js/auth.js"></script>
-<script>if (!Auth.current()) location.replace('login.html');</script>
+<script>if (!Auth.session()) location.replace('login.html');</script>
 </head>
 <body>
-<div class="app">
+
+<div id="boot"><div class="spinner"></div><div>Загрузка базы…</div></div>
+
+<div class="app" hidden>
   <aside class="side">
     <div class="brand"><b>Электронный журнал</b><span id="brandSub"></span></div>
     <nav class="nav" id="nav"></nav>
@@ -155,7 +178,7 @@
         <button class="btn sm" id="logoutBtn">Выйти</button>
         <a href="index.html">На главную</a>
       </div>
-      <div style="margin-top:10px">Данные хранятся в браузере</div>
+      <div style="margin-top:10px">База: data/db.json на GitHub</div>
     </div>
   </aside>
   <div class="main">
@@ -164,7 +187,7 @@
         <div class="crumb" id="crumb"></div>
         <h1 id="title"></h1>
       </div>
-      <span class="mode" id="mode" hidden>Режим управления</span>
+      <span class="mode" id="roleBadge"></span>
       <div class="sp"></div>
       <div id="topActions" class="row noprint"></div>
     </div>
@@ -177,64 +200,86 @@
 <input type="file" id="importFile" accept=".json" hidden>
 
 <script>
-(() => {
+(async () => {
   'use strict';
-  const KEY = 'eDiary_v2';
   const $ = s => document.querySelector(s);
-  const uid = () => Math.random().toString(36).slice(2, 10);
+  const uid = () => 'u_' + Math.random().toString(36).slice(2, 10);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const todayStr = () => ymd(new Date());
   const fmtDate = d => d ? d.split('-').reverse().join('.') : '';
-  const byId = (arr, id) => arr.find(x => x.id === id);
+  const byId = (arr, id) => (arr || []).find(x => x.id === id);
+  const plural = (n, a, b, c) => { n = Math.abs(n) % 100; const m = n % 10; return n > 10 && n < 20 ? c : m > 1 && m < 5 ? b : m === 1 ? a : c; };
 
-  /* ================= ДАННЫЕ ================= */
-  function seed() {
-    const now = new Date();
-    const y = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
-    const types = [
-      {id:'t_test', name:'Контрольная работа', short:'КР', weight:3},
-      {id:'t_proj', name:'Проект',             short:'Пр', weight:3},
-      {id:'t_self', name:'Самостоятельная работа', short:'СР', weight:2},
-      {id:'t_lab',  name:'Лабораторная работа',short:'ЛР', weight:2},
-      {id:'t_quiz', name:'Тест',               short:'Т',  weight:2},
-      {id:'t_home', name:'Домашняя работа',    short:'ДР', weight:1},
-      {id:'t_oral', name:'Ответ на уроке',     short:'О',  weight:1}
-    ];
-    const subjects = ['Математика','Русский язык','Литература','Физика','Химия','История','Английский язык','Информатика']
-      .map(n => ({id: uid(), name: n}));
-    const people = [['Иванов Александр',4.2],['Петрова Мария',4.8],['Сидоров Дмитрий',3.4],['Кузнецова Анна',4.5],
-      ['Смирнов Артём',3.0],['Попова Виктория',4.0],['Лебедев Максим',3.7],['Новикова Дарья',4.7],
-      ['Морозов Кирилл',2.8],['Волкова София',4.3]];
-    const students = people.map(p => ({id: uid(), name: p[0], _a: p[1]}));
-    const grades = [];
-    subjects.slice(0, 6).forEach(sub => {
-      students.forEach(st => {
-        const n = 4 + Math.floor(Math.random() * 4);
-        for (let i = 0; i < n; i++) {
-          const d = new Date(); d.setDate(d.getDate() - Math.floor(Math.random() * 60));
-          const v = Math.max(2, Math.min(5, Math.round(st._a + (Math.random() - .5) * 2.4)));
-          grades.push({id: uid(), studentId: st.id, subjectId: sub.id, value: v,
-            typeId: types[Math.floor(Math.random() * types.length)].id, date: ymd(d), comment: ''});
-        }
-      });
-    });
-    students.forEach(s => delete s._a);
-    return {
-      settings: {className: '9 «А»', year: y + '/' + (y + 1), weighted: true},
-      students, subjects, types, grades
-    };
-  }
+  /* ================= ЗАГРУЗКА ================= */
+  const session = Auth.session();
+  if (!session) { location.replace('login.html'); return; }
+
   let S;
-  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-  if (!S || !S.students || !S.subjects || !S.types || !S.grades || !S.settings) S = seed();
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  try {
+    S = await Store.load();
+  } catch (err) {
+    $('#boot').innerHTML = `<div style="color:#8f2a2a">Не удалось загрузить базу: ${esc(err && err.message || err)}</div><button class="btn primary" onclick="location.reload()">Повторить</button>`;
+    return;
+  }
 
-  /* ================= РАСЧЁТЫ ================= */
-  const typeOf = id => byId(S.types, id) || {name:'—', short:'?', weight:1};
+  let me = session.userId === '__admin__'
+    ? { id: '__admin__', login: 'admin', role: 'admin', name: 'Администратор' }
+    : byId(S.users, session.userId);
+  if (!me) { Auth.logout(); location.replace('login.html'); return; }
+
+  const role = me.role || 'director';
+
+  /* ================= КОНСТАНТЫ ================= */
+  const NAV_BY_ROLE = {
+    admin: [
+      { g: 'Управление', items: [['schools', 'Школы и коды'], ['users', 'Пользователи'], ['data', 'База данных']] }
+    ],
+    director: [
+      { g: 'Просмотр', items: [['diary', 'Дневник ученика'], ['summary', 'Сводная ведомость'], ['journal', 'Журнал оценок']] },
+      { g: 'Управление', items: [['students', 'Ученики'], ['classes', 'Классы'], ['subjects', 'Предметы'],
+                                 ['types', 'Виды работ'], ['staff', 'Сотрудники'], ['data', 'Параметры и данные']] }
+    ],
+    teacher: [
+      { g: 'Просмотр', items: [['diary', 'Дневник ученика'], ['summary', 'Сводная ведомость']] },
+      { g: 'Работа', items: [['journal', 'Журнал оценок'], ['students', 'Ученики']] }
+    ]
+  };
+  const ROLE_LABEL = { admin: 'Суперадмин', director: 'Директор', teacher: 'Учитель' };
+
+  const DEFAULT_TYPES = [
+    { name: 'Контрольная работа', short: 'КР', weight: 3 },
+    { name: 'Проект', short: 'Пр', weight: 3 },
+    { name: 'Самостоятельная работа', short: 'СР', weight: 2 },
+    { name: 'Лабораторная работа', short: 'ЛР', weight: 2 },
+    { name: 'Тест', short: 'Т', weight: 2 },
+    { name: 'Домашняя работа', short: 'ДР', weight: 1 },
+    { name: 'Ответ на уроке', short: 'О', weight: 1 }
+  ];
+  const TEMPLATE_SUBJECTS = ['Математика', 'Русский язык', 'Литература', 'Физика', 'Химия', 'Биология',
+    'История', 'Обществознание', 'География', 'Английский язык', 'Информатика', 'Физическая культура',
+    'Музыка', 'Изобразительное искусство', 'Технология', 'ОБЖ'];
+  const LETTERS = 'АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+  const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const LOGIN_RE = /^[A-Za-zА-Яа-я0-9_.-]{3,32}$/;
+
+  /* ================= ПОМОЩНИКИ ================= */
+  const mySchool = () => me.schoolId ? byId(S.schools, me.schoolId) : null;
+  const schoolClasses = () => S.classes.filter(c => c.schoolId === me.schoolId);
+  const teacherClasses = () => role === 'teacher'
+    ? schoolClasses().filter(c => (me.classes || []).includes(c.id))
+    : schoolClasses();
+  const scopeClasses = () => role === 'teacher' ? teacherClasses() : schoolClasses();
+  const schoolSubjects = () => S.subjects.filter(s => s.schoolId === me.schoolId);
+  const schoolTypes = () => S.types.filter(t => t.schoolId === me.schoolId);
+  const studentsOf = classId => S.students.filter(s => s.classId === classId);
+  const classOf = st => byId(S.classes, st.classId);
+  const typeOf = id => byId(S.types, id) || { name: '—', short: '?', weight: 1 };
+  const weighted = () => { const sc = mySchool(); return sc ? sc.weighted !== false : true; };
+
   function avg(list) {
     if (!list.length) return null;
-    if (S.settings.weighted) {
+    if (weighted()) {
       let s = 0, w = 0;
       list.forEach(g => { const k = Number(typeOf(g.typeId).weight) || 0; s += g.value * k; w += k; });
       if (w > 0) return s / w;
@@ -246,6 +291,7 @@
   const f2 = a => a == null ? '—' : a.toFixed(2);
   const fin = a => a == null ? '—' : Math.max(2, Math.min(5, Math.floor(a + 0.5 + 1e-9)));
   const score = a => `<span class="score ${sc(a)}">${f2(a)}</span>`;
+
   function gradesOf(stId, subId, o = {}) {
     return S.grades.filter(g => g.studentId === stId && (subId == null || g.subjectId === subId)
       && (!o.type || o.type === 'all' || g.typeId === o.type)
@@ -257,228 +303,89 @@
     const tip = esc(`${t.name}\n${fmtDate(g.date)}${g.comment ? '\n' + g.comment : ''}`).replace(/\n/g, '&#10;');
     return `<span class="chip v${g.value}${ed ? ' ed' : ''}" ${ed ? `data-act="editGrade" data-id="${g.id}"` : ''} title="${tip}">${g.value}<sub>${esc(t.short)}</sub></span>`;
   };
-  const plural = (n, a, b, c) => { n = Math.abs(n) % 100; const m = n % 10; return n > 10 && n < 20 ? c : m > 1 && m < 5 ? b : m === 1 ? a : c; };
 
-  /* ================= СОСТОЯНИЕ ИНТЕРФЕЙСА ================= */
-  const ui = {view: 'diary', studentId: null, from: '', to: '', subjectId: null, type: 'all', search: ''};
-  const NAV = [
-    {g: 'Просмотр', items: [['diary', 'Дневник ученика'], ['summary', 'Сводная ведомость']]},
-    {g: 'Управление', items: [['journal', 'Журнал оценок'], ['students', 'Ученики'], ['subjects', 'Предметы'],
-                              ['types', 'Виды работ'], ['data', 'Параметры и данные']]}
-  ];
-  const MANAGE = ['journal', 'students', 'subjects', 'types', 'data'];
+  function genCode() {
+    const a = new Uint8Array(8);
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(a);
+    else for (let i = 0; i < 8; i++) a[i] = Math.floor(Math.random() * 256);
+    let s = '';
+    for (let i = 0; i < 8; i++) s += CODE_ABC[a[i] % CODE_ABC.length];
+    return s;
+  }
+
+  function copyText(t) {
+    const done = () => toast('Скопировано: ' + t);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(done).catch(() => fallbackCopy(t, done));
+    } else fallbackCopy(t, done);
+  }
+  function fallbackCopy(t, done) {
+    const ta = document.createElement('textarea');
+    ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  /* ================= СОХРАНЕНИЕ ================= */
+  let saveTimer = null;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushSave, 400);
+  }
+  function flushSave() {
+    Store.save(S).catch(e => {
+      if (e.code === 'NOTOKEN') {
+        Store.ensureToken().then(ok => {
+          if (ok) Store.save(S).then(() => toast('Сохранено')).catch(e2 => toast('Ошибка сохранения: ' + (e2.message || '')));
+          else toast('Изменения не сохранены — нет токена доступа');
+        });
+      } else toast('Не сохранено: ' + (e.message || ''));
+    });
+  }
+  function snapshot() { return JSON.stringify(S); }
+  async function commit(apply) {
+    const ok = await Store.ensureToken();
+    if (!ok) return 'Подключите токен доступа к базе, чтобы сохранять изменения';
+    const snap = snapshot();
+    try { apply(); await Store.save(S); return null; }
+    catch (e) {
+      try { S = JSON.parse(snap); } catch (_) {}
+      render();
+      return 'Не удалось сохранить: ' + (e && e.message || e);
+    }
+  }
+  function doCommit(apply, msg) {
+    return commit(apply).then(r => {
+      if (r) { toast(r); return false; }
+      render();
+      if (msg) toast(msg);
+      return true;
+    });
+  }
+
+  function toast(t) {
+    const el = $('#toast'); el.textContent = t; el.classList.add('show');
+    clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  /* ================= СОСТОЯНИЕ ================= */
+  const ui = {
+    view: role === 'admin' ? 'schools' : 'diary',
+    classId: null, stClass: 'all', studentId: null,
+    from: '', to: '', subjectId: null, type: 'all', search: ''
+  };
 
   const empty = t => `<div class="panel"><div class="empty">${t}</div></div>`;
   const tbl = (head, body, foot = '') => `<div class="tw"><table class="tbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${foot ? `<tfoot>${foot}</tfoot>` : ''}</table></div>`;
 
-  /* ================= ПРЕДСТАВЛЕНИЯ ================= */
-  function vDiary() {
-    if (!S.students.length) return {title: 'Дневник ученика', html: empty('Список учеников пуст. Добавьте учеников в разделе «Управление».')};
-    const st = byId(S.students, ui.studentId) || S.students[0]; ui.studentId = st.id;
-    const f = {from: ui.from, to: ui.to};
-    const rows = S.subjects.map(sub => { const g = gradesOf(st.id, sub.id, f); return {sub, g, a: avg(g)}; });
-    const all = rows.flatMap(r => r.g);
-    const avgs = rows.filter(r => r.a != null).map(r => r.a);
-    const total = mean(avgs);
-    const debts = rows.filter(r => r.a != null && r.a < 2.5).length;
-
-    const body = rows.map(r => `<tr>
-      <td class="nm">${esc(r.sub.name)}</td>
-      <td><div class="chips">${r.g.length ? r.g.map(g => chip(g)).join('') : '<span class="muted">нет оценок</span>'}</div></td>
-      <td class="c">${score(r.a)}</td>
-      <td class="c"><b>${fin(r.a)}</b></td></tr>`).join('');
-    const recent = [...all].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
-    const rbody = recent.map(g => `<tr><td>${fmtDate(g.date)}</td><td>${esc(byId(S.subjects, g.subjectId)?.name || '—')}</td>
-      <td>${esc(typeOf(g.typeId).name)}</td><td class="c">${chip(g)}</td><td class="muted">${esc(g.comment)}</td></tr>`).join('');
-
-    return {
-      title: 'Дневник ученика',
-      actions: `<button class="btn" data-act="print">Печать</button>`,
-      html: `
-      <div class="panel"><div class="toolbar">
-        <label class="tf">Ученик<select data-ui="studentId">${S.students.map(s => `<option value="${s.id}" ${s.id === st.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
-        <label class="tf">Период с<input type="date" data-ui="from" value="${ui.from}"></label>
-        <label class="tf">по<input type="date" data-ui="to" value="${ui.to}"></label>
-        <button class="btn" data-act="resetPeriod">Сбросить период</button>
-        <div class="sp"></div>
-        <div class="muted" style="font-size:12px">Средний балл: ${S.settings.weighted ? 'взвешенный' : 'арифметический'}</div>
-      </div></div>
-      <div class="metrics">
-        <div class="metric"><span>Средний балл</span><b>${f2(total)}</b><small>по всем предметам</small></div>
-        <div class="metric"><span>Всего оценок</span><b>${all.length}</b><small>за выбранный период</small></div>
-        <div class="metric"><span>Предметов с оценками</span><b>${avgs.length} из ${S.subjects.length}</b><small>&nbsp;</small></div>
-        <div class="metric"><span>Риск неуспеваемости</span><b>${debts}</b><small>${plural(debts, 'предмет', 'предмета', 'предметов')} со средним ниже 2,5</small></div>
-      </div>
-      <div class="panel"><h2>Успеваемость по предметам</h2>
-        ${tbl('<th>Предмет</th><th>Оценки</th><th class="c">Средний балл</th><th class="c">Итоговая</th>', body,
-          `<td colspan="2">Общий средний балл</td><td class="c">${score(total)}</td><td class="c">${fin(total)}</td>`)}
-      </div>
-      <div class="panel"><h2>Последние оценки</h2>
-        ${recent.length ? tbl('<th>Дата</th><th>Предмет</th><th>Вид работы</th><th class="c">Оценка</th><th>Комментарий</th>', rbody) : '<div class="empty">Оценок за выбранный период нет</div>'}
-      </div>
-      <div class="note">Обозначения на оценках: ${S.types.map(t => `<b>${esc(t.short)}</b> — ${esc(t.name.toLowerCase())}`).join('; ')}.</div>`
-    };
-  }
-
-  function vSummary() {
-    const subs = S.subjects;
-    const colAvgs = subs.map(() => []);
-    const data = S.students.map(st => {
-      const row = subs.map((s, i) => { const a = avg(gradesOf(st.id, s.id)); if (a != null) colAvgs[i].push(a); return a; });
-      return {st, row, tot: mean(row.filter(a => a != null))};
-    });
-    const ranked = [...data].filter(d => d.tot != null).sort((a, b) => b.tot - a.tot);
-    const place = d => d.tot == null ? '—' : ranked.indexOf(d) + 1;
-    const body = data.map((d, i) => `<tr><td class="num">${i + 1}</td><td class="nm">${esc(d.st.name)}</td>
-      ${d.row.map(a => `<td class="c">${score(a)}</td>`).join('')}
-      <td class="c">${score(d.tot)}</td><td class="c"><b>${place(d)}</b></td></tr>`).join('');
-    const foot = `<td></td><td>Средний по классу</td>${colAvgs.map(c => `<td class="c">${score(mean(c))}</td>`).join('')}
-      <td class="c">${score(mean(ranked.map(r => r.tot)))}</td><td></td>`;
-
-    const srows = subs.map(sub => {
-      const gs = S.grades.filter(g => g.subjectId === sub.id);
-      const c = v => gs.filter(g => g.value === v).length;
-      const per = S.students.map(st => avg(gradesOf(st.id, sub.id))).filter(a => a != null);
-      const q = gs.length ? Math.round((c(5) + c(4)) / gs.length * 100) : null;
-      const u = per.length ? Math.round(per.filter(a => a >= 2.5).length / per.length * 100) : null;
-      return `<tr><td class="nm">${esc(sub.name)}</td><td class="c">${gs.length}</td>
-        <td class="c">${c(5)}</td><td class="c">${c(4)}</td><td class="c">${c(3)}</td><td class="c">${c(2)}</td>
-        <td class="c">${q == null ? '—' : q + '%'}</td><td class="c">${u == null ? '—' : u + '%'}</td><td class="c">${score(mean(per))}</td></tr>`;
-    }).join('');
-
-    return {
-      title: 'Сводная ведомость',
-      actions: `<button class="btn" data-act="print">Печать</button>`,
-      html: !S.students.length ? empty('Список учеников пуст.') : `
-      <div class="panel"><h2>Средние баллы по предметам</h2>
-        ${tbl('<th>№</th><th>Ученик</th>' + subs.map(s => `<th class="c">${esc(s.name)}</th>`).join('') + '<th class="c">Общий</th><th class="c">Место</th>', body, foot)}
-      </div>
-      <div class="panel"><h2>Статистика по предметам</h2>
-        ${tbl('<th>Предмет</th><th class="c">Оценок</th><th class="c">«5»</th><th class="c">«4»</th><th class="c">«3»</th><th class="c">«2»</th><th class="c">Качество знаний</th><th class="c">Успеваемость</th><th class="c">Средний</th>', srows)}
-      </div>
-      <div class="note">Качество знаний — доля оценок «4» и «5». Успеваемость — доля учеников со средним баллом не ниже 2,5.</div>`
-    };
-  }
-
-  function vJournal() {
-    if (!S.subjects.length) return {title: 'Журнал оценок', html: empty('Нет предметов. Добавьте предмет в разделе «Предметы».')};
-    const sub = byId(S.subjects, ui.subjectId) || S.subjects[0]; ui.subjectId = sub.id;
-    const list = S.students.filter(s => s.name.toLowerCase().includes(ui.search.toLowerCase()));
-    const avgs = [];
-    const body = list.map((st, i) => {
-      const gs = gradesOf(st.id, sub.id, {type: ui.type});
-      const a = avg(gs); if (a != null) avgs.push(a);
-      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(st.name)}</td>
-        <td><div class="chips">${gs.map(g => chip(g, true)).join('')}<button class="addg" data-act="addGrade" data-st="${st.id}" title="Поставить оценку">+</button></div></td>
-        <td class="c">${score(a)}</td><td class="c"><b>${fin(a)}</b></td></tr>`;
-    }).join('');
-    return {
-      title: 'Журнал оценок',
-      html: `
-      <div class="panel"><div class="toolbar">
-        <label class="tf">Предмет<select data-ui="subjectId">${S.subjects.map(s => `<option value="${s.id}" ${s.id === sub.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
-        <label class="tf">Вид работы<select data-ui="type"><option value="all">Все виды</option>${S.types.map(t => `<option value="${t.id}" ${ui.type === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
-        <label class="tf">Поиск<input type="search" id="search" data-ui="search" placeholder="Фамилия ученика" value="${esc(ui.search)}"></label>
-        <div class="sp"></div>
-        <label class="chk"><input type="checkbox" data-set="weighted" ${S.settings.weighted ? 'checked' : ''}> Учитывать вес работ</label>
-      </div></div>
-      <div class="panel"><h2>${esc(sub.name)} <span class="muted" style="font-weight:400">— ${esc(S.settings.className)}</span></h2>
-        ${list.length ? tbl('<th>№</th><th>Ученик</th><th>Оценки</th><th class="c">Средний балл</th><th class="c">Итоговая</th>', body,
-          `<td></td><td colspan="2">Средний балл класса</td><td class="c">${score(mean(avgs))}</td><td></td>`) : '<div class="empty">Ученики не найдены</div>'}
-      </div>
-      <div class="note">Нажмите «+» рядом с учеником, чтобы поставить оценку. Нажмите на существующую оценку, чтобы изменить или удалить её.
-      Подсказка: в окне оценки можно нажимать клавиши 2–5 и Enter.</div>`
-    };
-  }
-
-  function vStudents() {
-    const body = S.students.map((st, i) => {
-      const gs = gradesOf(st.id, null);
-      const per = S.subjects.map(s => avg(gradesOf(st.id, s.id))).filter(a => a != null);
-      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(st.name)}</td><td class="c">${gs.length}</td><td class="c">${score(mean(per))}</td>
-        <td class="act"><button class="btn sm" data-act="editStudent" data-id="${st.id}">Изменить</button><button class="btn sm danger" data-act="delStudent" data-id="${st.id}">Удалить</button></td></tr>`;
-    }).join('');
-    return {
-      title: 'Ученики',
-      actions: `<button class="btn primary" data-act="addStudent">Добавить ученика</button>`,
-      html: `<div class="panel"><h2>Список класса ${esc(S.settings.className)} <span class="muted" style="font-weight:400">· ${S.students.length} ${plural(S.students.length, 'ученик', 'ученика', 'учеников')}</span></h2>
-        ${S.students.length ? tbl('<th>№</th><th>ФИО</th><th class="c">Оценок</th><th class="c">Общий средний</th><th></th>', body) : '<div class="empty">Список пуст</div>'}</div>`
-    };
-  }
-
-  function vSubjects() {
-    const body = S.subjects.map((s, i) => {
-      const n = S.grades.filter(g => g.subjectId === s.id).length;
-      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(s.name)}</td><td class="c">${n}</td>
-        <td class="act"><button class="btn sm" data-act="editSubject" data-id="${s.id}">Изменить</button><button class="btn sm danger" data-act="delSubject" data-id="${s.id}">Удалить</button></td></tr>`;
-    }).join('');
-    return {
-      title: 'Предметы',
-      actions: `<button class="btn primary" data-act="addSubject">Добавить предмет</button>`,
-      html: `<div class="panel"><h2>Учебные предметы</h2>${S.subjects.length ? tbl('<th>№</th><th>Название</th><th class="c">Оценок</th><th></th>', body) : '<div class="empty">Список пуст</div>'}</div>`
-    };
-  }
-
-  function vTypes() {
-    const body = S.types.map((t, i) => {
-      const n = S.grades.filter(g => g.typeId === t.id).length;
-      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(t.name)}</td><td class="c"><b>${esc(t.short)}</b></td><td class="c">${t.weight}</td><td class="c">${n}</td>
-        <td class="act"><button class="btn sm" data-act="editType" data-id="${t.id}">Изменить</button><button class="btn sm danger" data-act="delType" data-id="${t.id}">Удалить</button></td></tr>`;
-    }).join('');
-    return {
-      title: 'Виды работ',
-      actions: `<button class="btn primary" data-act="addType">Добавить вид работы</button>`,
-      html: `<div class="panel"><div class="toolbar"><label class="chk"><input type="checkbox" data-set="weighted" ${S.settings.weighted ? 'checked' : ''}> Учитывать вес работ при расчёте среднего балла</label></div></div>
-      <div class="panel"><h2>Виды работ и их вес</h2>${S.types.length ? tbl('<th>№</th><th>Название</th><th class="c">Обозначение</th><th class="c">Вес</th><th class="c">Оценок</th><th></th>', body) : '<div class="empty">Список пуст</div>'}</div>
-      <div class="note">Средний балл считается как сумма (оценка × вес) делённая на сумму весов. Чем выше вес, тем сильнее работа влияет на итог. Если расчёт по весам выключен, считается обычное среднее арифметическое.</div>`
-    };
-  }
-
-  function vData() {
-    return {
-      title: 'Параметры и данные',
-      html: `
-      <div class="panel"><h2>Параметры</h2><div class="pad"><div class="kv">
-        <label class="tf">Класс<input type="text" data-set="className" value="${esc(S.settings.className)}"></label>
-        <label class="tf">Учебный год<input type="text" data-set="year" value="${esc(S.settings.year)}"></label>
-      </div>
-      <div style="margin-top:16px"><label class="chk"><input type="checkbox" data-set="weighted" ${S.settings.weighted ? 'checked' : ''}> Учитывать вес работ при расчёте среднего балла</label></div></div></div>
-      <div class="panel"><h2>Резервная копия</h2><div class="pad">
-        <div class="row"><button class="btn primary" data-act="export">Экспорт в файл</button><button class="btn" data-act="import">Импорт из файла</button></div>
-        <div class="note">Экспорт сохраняет все данные в файл JSON. Импорт полностью заменяет текущие данные содержимым файла.</div></div></div>
-      <div class="panel"><h2>Сброс данных</h2><div class="pad">
-        <div class="row"><button class="btn danger" data-act="clearGrades">Удалить все оценки</button><button class="btn danger" data-act="reseed">Загрузить тестовые данные</button></div>
-        <div class="note">Данные хранятся только в этом браузере. Перед сбросом рекомендуется сделать экспорт.</div></div></div>`
-    };
-  }
-
-  const VIEWS = {diary: vDiary, summary: vSummary, journal: vJournal, students: vStudents, subjects: vSubjects, types: vTypes, data: vData};
-
-  /* ================= ОТРИСОВКА ================= */
-  function render() {
-    $('#brandSub').textContent = `Класс ${S.settings.className} · ${S.settings.year}`;
-    $('#nav').innerHTML = NAV.map(g => `<div class="grp">${g.g}</div>` +
-      g.items.map(([k, n]) => `<a data-nav="${k}" class="${ui.view === k ? 'active' : ''}">${n}</a>`).join('')).join('');
-    const v = VIEWS[ui.view]();
-    const manage = MANAGE.includes(ui.view);
-    $('#crumb').textContent = manage ? 'Управление' : 'Просмотр';
-    $('#mode').hidden = !manage;
-    $('#title').textContent = v.title;
-    $('#topActions').innerHTML = v.actions || '';
-    $('#content').innerHTML = v.html;
-    document.title = v.title + ' — Электронный журнал';
-  }
-  function toast(t) {
-    const el = $('#toast'); el.textContent = t; el.classList.add('show');
-    clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200);
-  }
-
-  /* ================= МОДАЛЬНОЕ ОКНО ================= */
+  /* ================= МОДАЛЬНЫЕ ОКНА ================= */
   let M = null;
-  const last = {type: null, date: null};
+  let W = null; /* мастер автонастройки */
+  const last = { type: null, date: null };
+
   function openForm(o) {
-    M = {o, v: {...o.values}};
-    const fields = o.fields.map(f => {
+    M = { o, v: { ...o.values }, busy: false };
+    const fields = (o.fields || []).map(f => {
       const val = M.v[f.key];
       if (f.type === 'grade')
         return `<div class="field">${f.label}<div class="gsel">${[5, 4, 3, 2].map(n => `<button type="button" class="v${n}${val === n ? ' sel' : ''}" data-gv="${n}">${n}</button>`).join('')}</div></div>`;
@@ -496,128 +403,944 @@
     $('#modal').classList.add('show');
     const first = $('#modal input,#modal select'); if (first && !o.noFocus) first.focus();
   }
+
+  function openDlg(o) {
+    M = { o: { fields: [], onSave: o.onSave || null, onDelete: null }, v: {}, busy: false };
+    $('#modal').innerHTML = `<div class="dlg">
+      <header><b>${esc(o.title)}</b>${o.sub ? `<div>${esc(o.sub)}</div>` : ''}</header>
+      <div class="body"><div class="err" id="mErr" hidden></div>${o.body}</div>
+      <footer>${o.footer || ''}</footer></div>`;
+    $('#modal').classList.add('show');
+    if (o.onMount) o.onMount($('#modal'));
+  }
+
   function closeModal() { $('#modal').classList.remove('show'); M = null; }
-  function submitModal() {
-    if (!M) return;
-    const vals = {...M.v};
-    for (const f of M.o.fields) {
+  function closeWizard() { W = null; $('#modal').classList.remove('show'); $('#modal').innerHTML = ''; }
+  function mErr(t) { const e = $('#mErr'); if (e) { e.textContent = t; e.hidden = false; } }
+
+  async function submitModal() {
+    if (!M || M.busy) return;
+    const cur = M;
+    const vals = { ...cur.v };
+    for (const f of (cur.o.fields || [])) {
       if (f.type === 'grade') continue;
       const el = $('#f_' + f.key);
+      if (!el) continue;
       vals[f.key] = f.type === 'number' ? parseFloat(el.value) : el.value.trim();
       if (f.required && (vals[f.key] === '' || Number.isNaN(vals[f.key]))) return mErr(`Заполните поле «${f.label}»`);
     }
-    const err = M.o.onSave(vals);
-    if (err) return mErr(err);
-    save(); closeModal(); render();
+    cur.busy = true;
+    let r;
+    try {
+      r = cur.o.onSave ? cur.o.onSave(vals) : null;
+      if (r && typeof r.then === 'function') r = await r;
+    } catch (err) {
+      cur.busy = false;
+      return mErr(err && err.message || 'Ошибка');
+    }
+    if (M === cur) cur.busy = false;
+    if (typeof r === 'string' && r) return mErr(r);
+    closeModal();
+    render();
   }
-  function mErr(t) { const e = $('#mErr'); e.textContent = t; e.hidden = false; }
 
-  /* ================= ДЕЙСТВИЯ ================= */
-  function gradeForm(stId, gradeId) {
-    const st = byId(S.students, stId), sub = byId(S.subjects, ui.subjectId);
-    const g = gradeId ? byId(S.grades, gradeId) : null;
-    openForm({
-      title: g ? 'Изменение оценки' : 'Новая оценка', sub: `${st.name} · ${sub.name}`, noFocus: true,
-      values: g ? {value: g.value, typeId: g.typeId, date: g.date, comment: g.comment || ''}
-                : {value: 5, typeId: last.type && byId(S.types, last.type) ? last.type : S.types[0]?.id, date: last.date || todayStr(), comment: ''},
-      fields: [
-        {key: 'value', type: 'grade', label: 'Оценка'},
-        {key: 'typeId', type: 'select', label: 'Вид работы', options: S.types.map(t => ({value: t.id, label: `${t.name} (вес ${t.weight})`}))},
-        {key: 'date', type: 'date', label: 'Дата', required: true},
-        {key: 'comment', type: 'textarea', label: 'Комментарий', ph: 'Необязательно'}
-      ],
-      onSave: v => {
-        if (!v.typeId) return 'Сначала добавьте вид работы в разделе «Виды работ»';
-        last.type = v.typeId; last.date = v.date;
-        if (g) Object.assign(g, {value: v.value, typeId: v.typeId, date: v.date, comment: v.comment});
-        else S.grades.push({id: uid(), studentId: stId, subjectId: sub.id, value: v.value, typeId: v.typeId, date: v.date, comment: v.comment});
-      },
-      onDelete: g ? () => { S.grades = S.grades.filter(x => x.id !== g.id); } : null
+  /* ================= КОДЫ И ПРИГЛАШЕНИЯ ================= */
+  function showCode(code, sub) {
+    openDlg({
+      title: 'Код приглашения', sub,
+      body: `<div class="bigcode">${esc(code)}</div>
+        <div class="note">Одноразовый код. Передайте его человеку — на главной странице он нажмёт «Ввести код», введёт код и создаст аккаунт с логином и паролем.</div>`,
+      footer: `<button class="btn primary" data-copy="${esc(code)}">Копировать</button>
+               <button class="btn" data-m="cancel">Готово</button>`
     });
   }
-  function nameForm(title, label, cur, apply, ph) {
-    openForm({title, values: {name: cur}, fields: [{key: 'name', label, required: true, ph}], onSave: v => { apply(v.name); }});
+
+  function schoolCodesDlg(schoolId) {
+    const sc = byId(S.schools, schoolId);
+    const codes = S.inviteCodes.filter(c => c.schoolId === schoolId);
+    const rows = codes.map(c => {
+      const roleName = c.role === 'director' ? 'Директор' : 'Учитель';
+      const u = byId(S.users, c.usedBy);
+      const cls = (c.classIds || []).map(id => (byId(S.classes, id) || {}).name).filter(Boolean).join(', ') || '—';
+      return `<div class="code-row">
+        <code>${esc(c.code)}</code>
+        <span class="muted">${roleName}</span>
+        <span class="muted">${esc(cls)}</span>
+        <span style="flex:1"></span>
+        <span class="muted">${c.used ? 'использован' + (u ? ' (' + esc(u.login) + ')' : '') : 'свободен'}</span>
+        <button class="btn sm" data-copy="${esc(c.code)}">Копировать</button>
+        ${c.used ? '' : `<button class="btn sm danger" data-delcode="${esc(c.code)}">Удалить</button>`}
+      </div>`;
+    }).join('');
+    openDlg({
+      title: 'Коды приглашения', sub: sc ? sc.name : '',
+      body: rows || '<div class="muted">Кодов пока нет</div>',
+      footer: `<button class="btn" data-act="newSchoolCode" data-id="${esc(schoolId)}">Новый код</button>
+               <button class="btn primary" data-m="cancel">Закрыть</button>`
+    });
   }
-  function typeForm(t) {
+
+  function delCode(code) {
+    if (!confirm('Удалить код ' + code + '?')) return;
+    closeModal();
+    doCommit(() => { S.inviteCodes = S.inviteCodes.filter(c => c.code !== code); }, 'Код удалён');
+  }
+
+  function issueCodeDlg(roleKind, schoolId) {
+    schoolId = schoolId || me.schoolId;
+    const sc = byId(S.schools, schoolId);
+    const classes = S.classes.filter(c => c.schoolId === schoolId);
+    openDlg({
+      title: 'Пригласительный код',
+      sub: (roleKind === 'teacher' ? 'Регистрация учителя' : 'Регистрация директора') + (sc ? ' · ' + sc.name : ''),
+      body: roleKind === 'teacher'
+        ? `<div class="tf" style="margin-bottom:6px">Классы учителя (можно назначить и позже)</div>` +
+          (classes.length
+            ? classes.map(c => `<label class="chk" style="margin-bottom:6px"><input type="checkbox" class="ichk" value="${esc(c.id)}"> ${esc(c.name)}</label>`).join('')
+            : '<div class="muted" style="margin-bottom:8px">Классов пока нет</div>')
+        : '<div class="muted">Код привяжет нового директора к этой школе. Он сам придумает логин и пароль при регистрации.</div>',
+      footer: '<button class="btn" data-m="cancel">Отмена</button><button class="btn primary" data-m="save">Создать код</button>'
+    });
+    M.o.onSave = () => {
+      const sel = Array.from(document.querySelectorAll('.ichk:checked')).map(i => i.value);
+      let code;
+      return commit(() => {
+        code = genCode();
+        S.inviteCodes.push({
+          code, role: roleKind, schoolId, classIds: sel,
+          createdBy: me.id, created: new Date().toISOString(), used: false
+        });
+      }).then(r => {
+        if (r) return r;
+        setTimeout(() => showCode(code, (roleKind === 'teacher' ? 'Учитель' : 'Директор') + (sc ? ' · ' + sc.name : '')), 250);
+        return null;
+      });
+    };
+  }
+
+  /* ================= АВТОНАСТРОЙКА ================= */
+  function openWizard() {
+    if (role !== 'director') return;
+    W = { step: 1, classes: [], subs: new Set(TEMPLATE_SUBJECTS), err: '' };
+    renderWizard();
+  }
+
+  function renderWizard() {
+    const modal = $('#modal');
+    if (!W) { modal.classList.remove('show'); modal.innerHTML = ''; return; }
+    let body, footer;
+    if (W.step === 1) {
+      body = `<div class="wz-sub">Шаг 1 из 2 · Классы</div>
+        <div class="wz-row">
+          <label class="tf">Номер<select id="wzNum">${Array.from({ length: 11 }, (_, i) => `<option value="${i + 1}" ${i + 1 === 9 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>
+          <label class="tf">Буква<select id="wzLet">${LETTERS.split('').map(l => `<option ${l === 'А' ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          <button class="btn" type="button" data-w="addClass">+ Добавить класс</button>
+        </div>
+        <div class="wz-chips">${W.classes.length
+          ? W.classes.map((c, i) => `<span class="wz-chip" data-w="delClass" data-i="${i}" title="Убрать">${c.number} «${c.letter}» ×</span>`).join('')
+          : '<span class="muted">Классы не добавлены</span>'}</div>
+        ${W.err ? `<div class="err">${esc(W.err)}</div>` : ''}`;
+      footer = `<button class="btn" type="button" data-w="manual">Настроить вручную</button>
+                <div style="flex:1"></div>
+                <button class="btn primary" type="button" data-w="next">Далее →</button>`;
+    } else {
+      body = `<div class="wz-sub">Шаг 2 из 2 · Предметы</div>
+        <div class="wz-subj">${TEMPLATE_SUBJECTS.map(s =>
+          `<label class="chk"><input type="checkbox" data-w="sub" value="${esc(s)}" ${W.subs.has(s) ? 'checked' : ''}> ${esc(s)}</label>`).join('')}</div>
+        ${W.err ? `<div class="err">${esc(W.err)}</div>` : ''}`;
+      footer = `<button class="btn" type="button" data-w="back">← Назад</button>
+                <div style="flex:1"></div>
+                <button class="btn primary" type="button" data-w="finish">Готово</button>`;
+    }
+    modal.innerHTML = `<div class="dlg" style="max-width:560px">
+      <header><b>Автонастройка</b><div>Классы и предметы школы за два шага</div></header>
+      <div class="body">${body}</div>
+      <footer>${footer}</footer></div>`;
+    modal.classList.add('show');
+  }
+
+  function applyClasses(list) {
+    list.forEach(c => {
+      if (!S.classes.some(x => x.schoolId === me.schoolId && x.number === c.number && x.letter === c.letter))
+        S.classes.push({ id: uid(), schoolId: me.schoolId, number: c.number, letter: c.letter, name: `${c.number} «${c.letter}»` });
+    });
+  }
+  function applySubjects(names) {
+    names.forEach(n => {
+      if (!S.subjects.some(x => x.schoolId === me.schoolId && x.name === n))
+        S.subjects.push({ id: uid(), schoolId: me.schoolId, name: n });
+    });
+  }
+
+  function wizardAction(a, el) {
+    if (!W) return;
+    if (a === 'addClass') {
+      const num = parseInt(($('#wzNum') || {}).value, 10);
+      const let_ = ($('#wzLet') || {}).value;
+      if (!(num >= 1 && num <= 11)) { W.err = 'Номер класса: от 1 до 11'; return renderWizard(); }
+      if (W.classes.some(c => c.number === num && c.letter === let_)) { W.err = 'Такой класс уже добавлен'; return renderWizard(); }
+      W.err = ''; W.classes.push({ number: num, letter: let_ }); renderWizard();
+    } else if (a === 'delClass') {
+      W.classes.splice(Number(el.dataset.i), 1); renderWizard();
+    } else if (a === 'next') {
+      if (!W.classes.length) { W.err = 'Добавьте хотя бы один класс'; return renderWizard(); }
+      W.err = ''; W.step = 2; renderWizard();
+    } else if (a === 'back') {
+      W.err = ''; W.step = 1; renderWizard();
+    } else if (a === 'manual') {
+      const cls = W.classes.slice();
+      closeWizard();
+      if (cls.length) doCommit(() => applyClasses(cls), 'Классы добавлены');
+      else render();
+    } else if (a === 'finish') {
+      const cls = W.classes.slice();
+      const subs = Array.from(W.subs);
+      commit(() => { applyClasses(cls); applySubjects(subs); }).then(r => {
+        if (r) { W.err = r; renderWizard(); return; }
+        closeWizard();
+        ui.view = 'students';
+        render();
+        window.scrollTo(0, 0);
+        toast('Автонастройка завершена');
+      });
+    }
+  }
+
+  function openChecks(o) {
+    openDlg({
+      title: o.title, sub: o.sub,
+      body: o.options.length
+        ? o.options.map(op => `<label class="chk" style="margin-bottom:6px"><input type="checkbox" class="chk-sel" value="${esc(op.value)}" ${op.checked ? 'checked' : ''}> ${esc(op.label)}</label>`).join('')
+        : '<div class="muted">Нет классов — сначала создайте класс в разделе «Классы».</div>',
+      footer: '<button class="btn" data-m="cancel">Отмена</button><button class="btn primary" data-m="save">Сохранить</button>'
+    });
+    M.o.onSave = () => {
+      const sel = Array.from(document.querySelectorAll('.chk-sel:checked')).map(i => i.value);
+      return o.onSave(sel);
+    };
+  }
+
+  /* ================= ПРЕДСТАВЛЕНИЯ ================= */
+  function classSel(extra) {
+    const classes = scopeClasses();
+    return `<label class="tf">Класс<select data-ui="classId">${classes.map(c =>
+      `<option value="${esc(c.id)}" ${c.id === ui.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>${extra || ''}`;
+  }
+
+  function vDiary() {
+    const classes = scopeClasses();
+    if (!classes.length)
+      return { title: 'Дневник ученика', html: empty(role === 'teacher' ? 'Вам ещё не назначен класс — обратитесь к директору.' : 'Нет классов. Запустите автонастройку или добавьте класс вручную.') };
+    const cls = byId(classes, ui.classId) || classes[0]; ui.classId = cls.id;
+    const studs = studentsOf(cls.id);
+    if (!studs.length)
+      return { title: 'Дневник ученика', html: classSel() + empty('В классе нет учеников. Добавьте их в разделе «Ученики».') };
+
+    let st = byId(studs, ui.studentId);
+    if (!st) { st = studs[0]; ui.studentId = st.id; }
+
+    const f = { from: ui.from, to: ui.to };
+    const rows = schoolSubjects().map(sub => { const g = gradesOf(st.id, sub.id, f); return { sub, g, a: avg(g) }; });
+    const all = rows.flatMap(r => r.g);
+    const avgs = rows.filter(r => r.a != null).map(r => r.a);
+    const total = mean(avgs);
+    const debts = rows.filter(r => r.a != null && r.a < 2.5).length;
+
+    const body = rows.map(r => `<tr>
+      <td class="nm">${esc(r.sub.name)}</td>
+      <td><div class="chips">${r.g.length ? r.g.map(g => chip(g)).join('') : '<span class="muted">нет оценок</span>'}</div></td>
+      <td class="c">${score(r.a)}</td>
+      <td class="c"><b>${fin(r.a)}</b></td></tr>`).join('');
+    const recent = [...all].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
+    const rbody = recent.map(g => `<tr><td>${fmtDate(g.date)}</td><td>${esc((byId(S.subjects, g.subjectId) || {}).name || '—')}</td>
+      <td>${esc(typeOf(g.typeId).name)}</td><td class="c">${chip(g)}</td><td class="muted">${esc(g.comment || '')}</td></tr>`).join('');
+
+    return {
+      title: 'Дневник ученика',
+      actions: `<button class="btn" data-act="print">Печать</button>`,
+      html: `
+      <div class="panel"><div class="toolbar">
+        ${classSel()}
+        <label class="tf">Ученик<select data-ui="studentId">${studs.map(s =>
+          `<option value="${esc(s.id)}" ${s.id === st.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
+        <label class="tf">Период с<input type="date" data-ui="from" value="${ui.from}"></label>
+        <label class="tf">по<input type="date" data-ui="to" value="${ui.to}"></label>
+        <button class="btn" data-act="resetPeriod">Сбросить период</button>
+        <div class="sp"></div>
+        <div class="muted" style="font-size:12px">Средний балл: ${weighted() ? 'взвешенный' : 'арифметический'}</div>
+      </div></div>
+      <div class="metrics">
+        <div class="metric"><span>Средний балл</span><b>${f2(total)}</b><small>по всем предметам</small></div>
+        <div class="metric"><span>Всего оценок</span><b>${all.length}</b><small>за выбранный период</small></div>
+        <div class="metric"><span>Предметов с оценками</span><b>${avgs.length} из ${schoolSubjects().length}</b><small>&nbsp;</small></div>
+        <div class="metric"><span>Риск неуспеваемости</span><b>${debts}</b><small>${plural(debts, 'предмет', 'предмета', 'предметов')} со средним ниже 2,5</small></div>
+      </div>
+      <div class="panel"><h2>Успеваемость по предметам</h2>
+        ${tbl('<th>Предмет</th><th>Оценки</th><th class="c">Средний балл</th><th class="c">Итоговая</th>', body,
+          `<td colspan="2">Общий средний балл</td><td class="c">${score(total)}</td><td class="c">${fin(total)}</td>`)}
+      </div>
+      <div class="panel"><h2>Последние оценки</h2>
+        ${recent.length ? tbl('<th>Дата</th><th>Предмет</th><th>Вид работы</th><th class="c">Оценка</th><th>Комментарий</th>', rbody) : '<div class="empty">Оценок за выбранный период нет</div>'}
+      </div>`
+    };
+  }
+
+  function vSummary() {
+    const classes = scopeClasses();
+    if (!classes.length) return { title: 'Сводная ведомость', html: empty('Нет классов.') };
+    const cls = byId(classes, ui.classId) || classes[0]; ui.classId = cls.id;
+    const studs = studentsOf(cls.id);
+    const toolbar = `<div class="panel"><div class="toolbar">${classSel()}</div></div>`;
+    if (!studs.length)
+      return { title: 'Сводная ведомость', actions: `<button class="btn" data-act="print">Печать</button>`, html: toolbar + empty('В классе нет учеников.') };
+
+    const subs = schoolSubjects();
+    const colAvgs = subs.map(() => []);
+    const data = studs.map(st => {
+      const row = subs.map((s, i) => { const a = avg(gradesOf(st.id, s.id)); if (a != null) colAvgs[i].push(a); return a; });
+      return { st, row, tot: mean(row.filter(a => a != null)) };
+    });
+    const ranked = [...data].filter(d => d.tot != null).sort((a, b) => b.tot - a.tot);
+    const place = d => d.tot == null ? '—' : ranked.indexOf(d) + 1;
+    const body = data.map((d, i) => `<tr><td class="num">${i + 1}</td><td class="nm">${esc(d.st.name)}</td>
+      ${d.row.map(a => `<td class="c">${score(a)}</td>`).join('')}
+      <td class="c">${score(d.tot)}</td><td class="c"><b>${place(d)}</b></td></tr>`).join('');
+    const foot = `<td></td><td>Средний по классу</td>${colAvgs.map(c => `<td class="c">${score(mean(c))}</td>`).join('')}
+      <td class="c">${score(mean(ranked.map(r => r.tot)))}</td><td></td>`;
+
+    const stIds = new Set(studs.map(s => s.id));
+    const srows = subs.map(sub => {
+      const gs = S.grades.filter(g => g.subjectId === sub.id && stIds.has(g.studentId));
+      const c = v => gs.filter(g => g.value === v).length;
+      const per = studs.map(st => avg(gradesOf(st.id, sub.id))).filter(a => a != null);
+      const q = gs.length ? Math.round((c(5) + c(4)) / gs.length * 100) : null;
+      const u = per.length ? Math.round(per.filter(a => a >= 2.5).length / per.length * 100) : null;
+      return `<tr><td class="nm">${esc(sub.name)}</td><td class="c">${gs.length}</td>
+        <td class="c">${c(5)}</td><td class="c">${c(4)}</td><td class="c">${c(3)}</td><td class="c">${c(2)}</td>
+        <td class="c">${q == null ? '—' : q + '%'}</td><td class="c">${u == null ? '—' : u + '%'}</td><td class="c">${score(mean(per))}</td></tr>`;
+    }).join('');
+
+    return {
+      title: 'Сводная ведомость',
+      actions: `<button class="btn" data-act="print">Печать</button>`,
+      html: toolbar + `
+      <div class="panel"><h2>Средние баллы по предметам · ${esc(cls.name)}</h2>
+        ${tbl('<th>№</th><th>Ученик</th>' + subs.map(s => `<th class="c">${esc(s.name)}</th>`).join('') + '<th class="c">Общий</th><th class="c">Место</th>', body, foot)}
+      </div>
+      <div class="panel"><h2>Статистика по предметам</h2>
+        ${tbl('<th>Предмет</th><th class="c">Оценок</th><th class="c">«5»</th><th class="c">«4»</th><th class="c">«3»</th><th class="c">«2»</th><th class="c">Качество знаний</th><th class="c">Успеваемость</th><th class="c">Средний</th>', srows)}
+      </div>
+      <div class="note">Качество знаний — доля оценок «4» и «5». Успеваемость — доля учеников со средним баллом не ниже 2,5.</div>`
+    };
+  }
+
+  function vJournal() {
+    const classes = scopeClasses();
+    if (!classes.length)
+      return { title: 'Журнал оценок', html: empty(role === 'teacher' ? 'Вам ещё не назначен класс — обратитесь к директору.' : 'Нет классов.') };
+    const cls = byId(classes, ui.classId) || classes[0]; ui.classId = cls.id;
+    const subs = schoolSubjects();
+    if (!subs.length)
+      return { title: 'Журнал оценок', html: classSel() + empty('Нет предметов. Добавьте их в разделе «Предметы» или через автонастройку.') };
+    const sub = byId(subs, ui.subjectId) || subs[0]; ui.subjectId = sub.id;
+    const editable = role === 'teacher';
+
+    const list = studentsOf(cls.id).filter(s => s.name.toLowerCase().includes(ui.search.toLowerCase()));
+    const avgs = [];
+    const body = list.map((st, i) => {
+      const gs = gradesOf(st.id, sub.id, { type: ui.type });
+      const a = avg(gs); if (a != null) avgs.push(a);
+      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(st.name)}</td>
+        <td><div class="chips">${gs.map(g => chip(g, editable)).join('')}${editable ? `<button class="addg" data-act="addGrade" data-st="${esc(st.id)}" title="Поставить оценку">+</button>` : ''}</div></td>
+        <td class="c">${score(a)}</td><td class="c"><b>${fin(a)}</b></td></tr>`;
+    }).join('');
+
+    const typeOpts = schoolTypes().map(t => `<option value="${esc(t.id)}" ${ui.type === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+
+    return {
+      title: 'Журнал оценок',
+      html: `
+      <div class="panel"><div class="toolbar">
+        <label class="tf">Класс<select data-ui="classId">${classes.map(c =>
+          `<option value="${esc(c.id)}" ${c.id === cls.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+        <label class="tf">Предмет<select data-ui="subjectId">${subs.map(s =>
+          `<option value="${esc(s.id)}" ${s.id === sub.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
+        <label class="tf">Вид работы<select data-ui="type"><option value="all">Все виды</option>${typeOpts}</select></label>
+        <label class="tf">Поиск<input type="search" id="search" data-ui="search" placeholder="Фамилия ученика" value="${esc(ui.search)}"></label>
+        <div class="sp"></div>
+        <label class="chk"><input type="checkbox" data-set="weighted" ${weighted() ? 'checked' : ''}> Учитывать вес работ</label>
+      </div></div>
+      <div class="panel"><h2>${esc(sub.name)} <span class="muted" style="font-weight:400">— ${esc(cls.name)}</span></h2>
+        ${list.length ? tbl('<th>№</th><th>Ученик</th><th>Оценки</th><th class="c">Средний балл</th><th class="c">Итоговая</th>', body,
+          `<td></td><td colspan="2">Средний балл класса</td><td class="c">${score(mean(avgs))}</td><td></td>`) : '<div class="empty">Ученики не найдены</div>'}
+      </div>
+      <div class="note">${editable
+        ? 'Нажмите «+» рядом с учеником, чтобы поставить оценку. Нажмите на существующую оценку, чтобы изменить или удалить её. Подсказка: в окне оценки можно нажимать клавиши 2–5 и Enter.'
+        : 'Режим просмотра: редактирование оценок доступно учителям этого класса.'}</div>`
+    };
+  }
+
+  function vStudents() {
+    const canEdit = role === 'director';
+    const classes = scopeClasses();
+    const list = S.students.filter(s => {
+      const c = classOf(s);
+      if (!c || c.schoolId !== me.schoolId) return false;
+      if (role === 'teacher' && !(me.classes || []).includes(c.id)) return false;
+      if (ui.stClass !== 'all' && s.classId !== ui.stClass) return false;
+      return true;
+    });
+    const toolbar = `<div class="panel"><div class="toolbar">
+      <label class="tf">Класс<select data-ui="stClass">
+        <option value="all">Все классы</option>
+        ${classes.map(c => `<option value="${esc(c.id)}" ${c.id === ui.stClass ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+      </select></label>
+      <div class="sp"></div>
+      <div class="muted" style="font-size:12px">${canEdit ? 'Управление списком класса' : 'Просмотр списка'}</div>
+    </div></div>`;
+
+    const body = list.map((st, i) => {
+      const gs = gradesOf(st.id, null);
+      const per = schoolSubjects().map(s => avg(gradesOf(st.id, s.id))).filter(a => a != null);
+      const c = classOf(st);
+      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(st.name)}</td>
+        <td>${esc(c ? c.name : '—')}</td><td class="c">${gs.length}</td><td class="c">${score(mean(per))}</td>
+        ${canEdit ? `<td class="act"><button class="btn sm" data-act="editStudent" data-id="${esc(st.id)}">Изменить</button><button class="btn sm danger" data-act="delStudent" data-id="${esc(st.id)}">Удалить</button></td>` : ''}</tr>`;
+    }).join('');
+
+    return {
+      title: 'Ученики',
+      actions: canEdit ? `<button class="btn primary" data-act="addStudent">Добавить ученика</button>` : '',
+      html: toolbar + `<div class="panel"><h2>Ученики <span class="muted" style="font-weight:400">· ${list.length} ${plural(list.length, 'ученик', 'ученика', 'учеников')}</span></h2>
+        ${list.length
+          ? tbl('<th>№</th><th>ФИО</th><th>Класс</th><th class="c">Оценок</th><th class="c">Общий средний</th>' + (canEdit ? '<th></th>' : ''), body)
+          : '<div class="empty">Список пуст</div>'}</div>`
+    };
+  }
+
+  function vClasses() {
+    const classes = schoolClasses();
+    const body = classes.map((c, i) => {
+      const n = studentsOf(c.id).length;
+      const tch = S.users.filter(u => u.role === 'teacher' && (u.classes || []).includes(c.id)).length;
+      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(c.name)}</td><td class="c">${n}</td><td class="c">${tch}</td>
+        <td class="act"><button class="btn sm" data-act="editClass" data-id="${esc(c.id)}">Изменить</button><button class="btn sm danger" data-act="delClass" data-id="${esc(c.id)}">Удалить</button></td></tr>`;
+    }).join('');
+    return {
+      title: 'Классы',
+      actions: `<button class="btn primary" data-act="addClass">Добавить класс</button><button class="btn" data-act="wizard">Автонастройка</button>`,
+      html: `<div class="panel"><h2>Классы школы</h2>
+        ${classes.length ? tbl('<th>№</th><th>Название</th><th class="c">Учеников</th><th class="c">Учителей</th><th></th>', body)
+          : '<div class="empty">Классов нет. Добавьте вручную или запустите автонастройку.</div>'}</div>
+      <div class="note">Автонастройка предлагает добавить классы и предметы за два шага.</div>`
+    };
+  }
+
+  function vSubjects() {
+    const subs = schoolSubjects();
+    const body = subs.map((s, i) => {
+      const n = S.grades.filter(g => g.subjectId === s.id).length;
+      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(s.name)}</td><td class="c">${n}</td>
+        <td class="act"><button class="btn sm" data-act="editSubject" data-id="${esc(s.id)}">Изменить</button><button class="btn sm danger" data-act="delSubject" data-id="${esc(s.id)}">Удалить</button></td></tr>`;
+    }).join('');
+    return {
+      title: 'Предметы',
+      actions: `<button class="btn primary" data-act="addSubject">Добавить предмет</button>`,
+      html: `<div class="panel"><h2>Учебные предметы</h2>
+        ${subs.length ? tbl('<th>№</th><th>Название</th><th class="c">Оценок</th><th></th>', body) : '<div class="empty">Список пуст</div>'}</div>`
+    };
+  }
+
+  function vTypes() {
+    const types = schoolTypes();
+    const body = types.map((t, i) => {
+      const n = S.grades.filter(g => g.typeId === t.id).length;
+      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(t.name)}</td><td class="c"><b>${esc(t.short)}</b></td><td class="c">${t.weight}</td><td class="c">${n}</td>
+        <td class="act"><button class="btn sm" data-act="editType" data-id="${esc(t.id)}">Изменить</button><button class="btn sm danger" data-act="delType" data-id="${esc(t.id)}">Удалить</button></td></tr>`;
+    }).join('');
+    return {
+      title: 'Виды работ',
+      actions: `<button class="btn primary" data-act="addType">Добавить вид работы</button>`,
+      html: `<div class="panel"><div class="toolbar"><label class="chk"><input type="checkbox" data-set="weighted" ${weighted() ? 'checked' : ''}> Учитывать вес работ при расчёте среднего балла</label></div></div>
+      <div class="panel"><h2>Виды работ и их вес</h2>
+        ${types.length ? tbl('<th>№</th><th>Название</th><th class="c">Обозначение</th><th class="c">Вес</th><th class="c">Оценок</th><th></th>', body) : '<div class="empty">Список пуст</div>'}</div>
+      <div class="note">Средний балл считается как сумма (оценка × вес), делённая на сумму весов. Если расчёт по весам выключен, считается обычное среднее арифметическое.</div>`
+    };
+  }
+
+  function vStaff() {
+    const teachers = S.users.filter(u => u.role === 'teacher' && u.schoolId === me.schoolId);
+    const tbody = teachers.map((t, i) => {
+      const cls = (t.classes || []).map(id => (byId(S.classes, id) || {}).name).filter(Boolean).join(', ');
+      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(t.name)}</td><td>${esc(t.login)}</td>
+        <td>${cls ? esc(cls) : '<span class="muted">не назначен</span>'}</td>
+        <td class="act"><button class="btn sm" data-act="editTeacherClasses" data-id="${esc(t.id)}">Классы</button><button class="btn sm danger" data-act="delTeacher" data-id="${esc(t.id)}">Удалить</button></td></tr>`;
+    }).join('');
+
+    const codes = S.inviteCodes.filter(c => c.schoolId === me.schoolId);
+    const cbody = codes.map(c => {
+      const cls = (c.classIds || []).map(id => (byId(S.classes, id) || {}).name).filter(Boolean).join(', ') || '—';
+      return `<tr><td class="nm"><code style="font-family:ui-monospace,Consolas,monospace;letter-spacing:.1em">${esc(c.code)}</code></td>
+        <td>${c.role === 'director' ? 'Директор' : 'Учитель'}</td><td>${esc(cls)}</td>
+        <td>${c.used ? '<span class="muted">использован</span>' : '<b style="color:#1f6a3b">свободен</b>'}</td>
+        <td class="act"><button class="btn sm" data-copy="${esc(c.code)}">Копировать</button>
+          ${c.used ? '' : `<button class="btn sm danger" data-delcode="${esc(c.code)}">Удалить</button>`}</td></tr>`;
+    }).join('');
+
+    return {
+      title: 'Сотрудники',
+      actions: `<button class="btn primary" data-act="createTeacher">Создать учителя</button><button class="btn" data-act="issueTeacherCode">Пригласительный код</button>`,
+      html: `<div class="panel"><h2>Учителя <span class="muted" style="font-weight:400">· ${teachers.length}</span></h2>
+        ${teachers.length ? tbl('<th>№</th><th>ФИО</th><th>Логин</th><th>Классы</th><th></th>', tbody)
+          : '<div class="empty">Учителей пока нет. Создайте учителя или выдайте пригласительный код.</div>'}</div>
+      <div class="panel"><h2>Пригласительные коды</h2>
+        ${codes.length ? tbl('<th>Код</th><th>Роль</th><th>Классы</th><th>Статус</th><th></th>', cbody)
+          : '<div class="empty">Кодов пока нет</div>'}</div>
+      <div class="note">Учитель входит через «Ввести код» на главной странице. Назначьте ему классы сразу (при создании кода) или позже — кнопка «Классы» в списке учителей.</div>`
+    };
+  }
+
+  function exportPanel() {
+    return `<div class="panel"><h2>Резервная копия</h2><div class="pad">
+      <div class="row"><button class="btn primary" data-act="export">Экспорт в файл</button><button class="btn" data-act="import">Импорт из файла</button></div>
+      <div class="note">Экспорт сохраняет базу в JSON-файл. Импорт полностью заменяет текущие данные.</div></div></div>`;
+  }
+
+  function tokenPanel() {
+    const st = Store.status();
+    return `<div class="panel"><h2>Доступ к базе</h2><div class="pad">
+      <div class="kv">
+        <div class="tf">Режим<br><b style="color:var(--ink)">${st.mock ? 'Локальный тестовый' : 'GitHub: ' + esc(st.repo || '?')}</b></div>
+        <div class="tf">Токен записи<br><b style="color:var(--ink)">${st.hasToken ? 'подключён ✓' : 'не подключён'}</b></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        ${st.hasToken
+          ? `<button class="btn" data-act="replaceToken">Заменить токен</button><button class="btn danger" data-act="dropToken">Отключить</button>`
+          : `<button class="btn primary" data-act="connectToken">Подключить токен</button>`}
+        ${st.mock ? `<label class="tf">Репозиторий (owner/repo)<span class="row" style="gap:6px"><input type="text" id="repoOv" placeholder="owner/repo" value="${esc(st.repo || '')}"><button class="btn" data-act="applyRepo">Применить</button></span></label>` : ''}
+      </div>
+      <div class="note">Токен нужен для записи базы: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Contents: Read and write (только этот репозиторий). Токен хранится только в этом браузере.</div>
+    </div></div>`;
+  }
+
+  function vData() {
+    if (role === 'admin') {
+      return {
+        title: 'База данных',
+        html: tokenPanel() + exportPanel() +
+          `<div class="note">Файл базы: <b>data/db.json</b> в репозитории. Чтение идёт с сайта, запись — через GitHub API по токену.</div>`
+      };
+    }
+    const school = mySchool();
+    return {
+      title: 'Параметры и данные',
+      actions: `<button class="btn" data-act="wizard">Автонастройка</button>`,
+      html: `
+      <div class="panel"><h2>Параметры школы</h2><div class="pad"><div class="kv">
+        <label class="tf">Название школы<input type="text" data-set="name" value="${esc(school ? school.name : '')}"></label>
+        <label class="tf">Учебный год<input type="text" data-set="year" value="${esc(school ? (school.year || '') : '')}"></label>
+      </div>
+      <div style="margin-top:16px"><label class="chk"><input type="checkbox" data-set="weighted" ${weighted() ? 'checked' : ''}> Учитывать вес работ при расчёте среднего балла</label></div></div></div>
+      ${tokenPanel()}
+      ${exportPanel()}
+      <div class="panel"><h2>Сброс данных</h2><div class="pad">
+        <div class="row"><button class="btn danger" data-act="clearGrades">Удалить все оценки школы</button></div>
+        <div class="note">Данные хранятся в файле базы на GitHub. Перед сбросом сделайте экспорт.</div></div></div>`
+    };
+  }
+
+  function vSchools() {
+    const body = S.schools.map((sc, i) => {
+      const free = S.inviteCodes.filter(c => c.schoolId === sc.id && !c.used).length;
+      const dirs = S.users.filter(u => u.schoolId === sc.id && u.role === 'director').length;
+      const cls = S.classes.filter(c => c.schoolId === sc.id).length;
+      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(sc.name)}</td><td class="muted">${esc(sc.year || '')}</td>
+        <td class="c">${cls}</td><td class="c">${dirs}</td><td class="c">${free}</td>
+        <td class="act">
+          <button class="btn sm" data-act="newSchoolCode" data-id="${esc(sc.id)}">Новый код</button>
+          <button class="btn sm" data-act="schoolCodes" data-id="${esc(sc.id)}">Коды</button>
+          <button class="btn sm danger" data-act="delSchool" data-id="${esc(sc.id)}">Удалить</button>
+        </td></tr>`;
+    }).join('');
+    return {
+      title: 'Школы и коды',
+      actions: `<button class="btn primary" data-act="createSchool">Создать школу</button>`,
+      html: `<div class="panel"><h2>Школы <span class="muted" style="font-weight:400">· ${S.schools.length}</span></h2>
+        ${S.schools.length
+          ? tbl('<th>№</th><th>Название</th><th>Год</th><th class="c">Классов</th><th class="c">Директоров</th><th class="c">Свободных кодов</th><th></th>', body)
+          : '<div class="empty">Школ пока нет. Создайте школу — сразу получите 8-значный код для регистрации директора.</div>'}</div>
+      <div class="note">Суперадмин создаёт школы и выдаёт коды директорам. Директор входит через «Ввести код» на главной странице и сам выдаёт коды учителям.</div>`
+    };
+  }
+
+  function vUsers() {
+    const body = S.users.map((u, i) => {
+      const sc = u.schoolId ? byId(S.schools, u.schoolId) : null;
+      const cls = (u.classes || []).map(id => (byId(S.classes, id) || {}).name).filter(Boolean).join(', ');
+      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(u.login)}</td><td>${esc(u.name)}</td>
+        <td><span class="mode">${u.role === 'director' ? 'Директор' : 'Учитель'}</span></td>
+        <td>${esc(sc ? sc.name : '—')}</td><td class="muted">${cls ? esc(cls) : '—'}</td>
+        <td class="act"><button class="btn sm danger" data-act="delUser" data-id="${esc(u.id)}">Удалить</button></td></tr>`;
+    }).join('');
+    return {
+      title: 'Пользователи',
+      html: `<div class="panel"><h2>Пользователи систем <span class="muted" style="font-weight:400">· ${S.users.length}</span></h2>
+        ${S.users.length
+          ? tbl('<th>№</th><th>Логин</th><th>ФИО</th><th>Роль</th><th>Школа</th><th>Классы</th><th></th>', body)
+          : '<div class="empty">Пользователей пока нет — регистрации идут по кодам.</div>'}</div>
+      <div class="note">Суперадмин (admin) в список не входит. Удаление аккаунта не удаляет оценки учеников.</div>`
+    };
+  }
+
+  const VIEWS = {
+    diary: vDiary, summary: vSummary, journal: vJournal, students: vStudents,
+    classes: vClasses, subjects: vSubjects, types: vTypes, staff: vStaff, data: vData,
+    schools: vSchools, users: vUsers
+  };
+
+  /* ================= ОТРИСОВКА ================= */
+  function brandSub() {
+    if (role === 'admin') return 'Суперадмин · база на GitHub';
+    const sc = mySchool();
+    return sc ? sc.name + (sc.year ? ' · ' + sc.year : '') : '';
+  }
+
+  function render() {
+    const navCfg = NAV_BY_ROLE[role] || NAV_BY_ROLE.director;
+    const allowed = navCfg.flatMap(g => g.items.map(i => i[0]));
+    if (!allowed.includes(ui.view)) ui.view = allowed[0];
+    $('#brandSub').textContent = brandSub();
+    $('#nav').innerHTML = navCfg.map(g => `<div class="grp">${g.g}</div>` +
+      g.items.map(([k, n]) => `<a data-nav="${k}" class="${ui.view === k ? 'active' : ''}">${n}</a>`).join('')).join('');
+    const v = (VIEWS[ui.view] || VIEWS[allowed[0]])();
+    $('#crumb').textContent = ['diary', 'summary'].includes(ui.view) ? 'Просмотр' : 'Управление';
+    $('#roleBadge').textContent = ROLE_LABEL[role] || role;
+    $('#title').textContent = v.title;
+    $('#topActions').innerHTML = v.actions || '';
+    $('#content').innerHTML = v.html;
+    document.title = v.title + ' — Электронный журнал';
+  }
+
+  /* ================= ФОРМЫ СОХРАНЕНИЯ ================= */
+  function nameForm(title, label, cur, apply, ph) {
     openForm({
-      title: t ? 'Изменение вида работы' : 'Новый вид работы',
-      values: t ? {name: t.name, short: t.short, weight: t.weight} : {name: '', short: '', weight: 1},
+      title, values: { name: cur }, fields: [{ key: 'name', label, required: true, ph }],
+      onSave: v => commit(() => apply(v.name))
+    });
+  }
+
+  function gradeForm(stId, gradeId) {
+    if (role !== 'teacher') return;
+    const st = byId(S.students, stId), sub = byId(S.subjects, ui.subjectId);
+    if (!st || !sub) return;
+    const g = gradeId ? byId(S.grades, gradeId) : null;
+    const types = schoolTypes();
+    if (!types.length) return toast('Сначала добавьте вид работы в разделе «Виды работ»');
+    openForm({
+      title: g ? 'Изменение оценки' : 'Новая оценка', sub: `${st.name} · ${sub.name}`, noFocus: true,
+      values: g ? { value: g.value, typeId: g.typeId, date: g.date, comment: g.comment || '' }
+                : { value: 5, typeId: last.type && byId(types, last.type) ? last.type : types[0].id, date: last.date || todayStr(), comment: '' },
       fields: [
-        {key: 'name', label: 'Название', required: true},
-        {key: 'short', label: 'Обозначение (1–3 символа)', required: true, attrs: 'maxlength="3"'},
-        {key: 'weight', type: 'number', label: 'Вес', required: true, attrs: 'min="0" max="10" step="0.5"'}
+        { key: 'value', type: 'grade', label: 'Оценка' },
+        { key: 'typeId', type: 'select', label: 'Вид работы', options: types.map(t => ({ value: t.id, label: `${t.name} (вес ${t.weight})` })) },
+        { key: 'date', type: 'date', label: 'Дата', required: true },
+        { key: 'comment', type: 'textarea', label: 'Комментарий', ph: 'Необязательно' }
+      ],
+      onSave: async v => {
+        if (!v.typeId) return 'Сначала добавьте вид работы';
+        last.type = v.typeId; last.date = v.date;
+        return commit(() => {
+          if (g) Object.assign(g, { value: v.value, typeId: v.typeId, date: v.date, comment: v.comment });
+          else S.grades.push({ id: uid(), studentId: stId, subjectId: sub.id, value: v.value, typeId: v.typeId, date: v.date, comment: v.comment });
+        });
+      },
+      onDelete: g ? () => doCommit(() => { S.grades = S.grades.filter(x => x.id !== g.id); }, 'Оценка удалена') : null
+    });
+  }
+
+  function studentForm(st) {
+    const classes = schoolClasses();
+    if (!classes.length) return toast('Сначала создайте класс');
+    openForm({
+      title: st ? 'Изменение ученика' : 'Новый ученик',
+      values: st ? { name: st.name, classId: st.classId } : { name: '', classId: (ui.classId && byId(classes, ui.classId)) ? ui.classId : classes[0].id },
+      fields: [
+        { key: 'name', label: 'ФИО', required: true, ph: 'Фамилия Имя' },
+        { key: 'classId', type: 'select', label: 'Класс', required: true, options: classes.map(c => ({ value: c.id, label: c.name })) }
+      ],
+      onSave: v => commit(() => {
+        if (st) Object.assign(st, { name: v.name, classId: v.classId });
+        else S.students.push({ id: uid(), name: v.name, classId: v.classId });
+      })
+    });
+  }
+
+  function classForm(cl) {
+    openForm({
+      title: cl ? 'Изменение класса' : 'Новый класс',
+      values: cl ? { number: cl.number, letter: cl.letter } : { number: 9, letter: 'А' },
+      fields: [
+        { key: 'number', type: 'number', label: 'Номер класса (1–11)', required: true, attrs: 'min="1" max="11"' },
+        { key: 'letter', label: 'Буква класса (одна русская заглавная)', required: true, attrs: 'maxlength="1"' }
       ],
       onSave: v => {
-        if (v.weight < 0) return 'Вес не может быть отрицательным';
-        if (t) Object.assign(t, {name: v.name, short: v.short, weight: v.weight});
-        else S.types.push({id: uid(), name: v.name, short: v.short, weight: v.weight});
+        const num = Number(v.number);
+        if (!(num >= 1 && num <= 11)) return 'Номер класса: от 1 до 11';
+        const let_ = String(v.letter || '').trim().toUpperCase();
+        if (!/^[А-ЯЁ]$/.test(let_)) return 'Буква класса: одна русская заглавная буква';
+        return commit(() => {
+          if (cl) Object.assign(cl, { number: num, letter: let_, name: `${num} «${let_}»` });
+          else S.classes.push({ id: uid(), schoolId: me.schoolId, number: num, letter: let_, name: `${num} «${let_}»` });
+        });
       }
     });
   }
 
+  function typeForm(t) {
+    openForm({
+      title: t ? 'Изменение вида работы' : 'Новый вид работы',
+      values: t ? { name: t.name, short: t.short, weight: t.weight } : { name: '', short: '', weight: 1 },
+      fields: [
+        { key: 'name', label: 'Название', required: true },
+        { key: 'short', label: 'Обозначение (1–3 символа)', required: true, attrs: 'maxlength="3"' },
+        { key: 'weight', type: 'number', label: 'Вес', required: true, attrs: 'min="0" max="10" step="0.5"' }
+      ],
+      onSave: v => {
+        if (Number.isNaN(v.weight) || v.weight < 0) return 'Вес не может быть отрицательным';
+        return commit(() => {
+          if (t) Object.assign(t, { name: v.name, short: v.short, weight: v.weight });
+          else S.types.push({ id: uid(), schoolId: me.schoolId, name: v.name, short: v.short, weight: v.weight });
+        });
+      }
+    });
+  }
+
+  function createTeacherDlg() {
+    const classes = schoolClasses();
+    openDlg({
+      title: 'Новый учитель', sub: (mySchool() || {}).name || '',
+      body: `
+        <div class="field">ФИО<input type="text" id="tName" placeholder="Фамилия Имя"></div>
+        <div class="field">Логин<input type="text" id="tLogin" placeholder="teacher1" autocomplete="off"></div>
+        <div class="field">Пароль<input type="password" id="tPass" placeholder="Минимум 4 символа" autocomplete="new-password"></div>
+        <div class="tf" style="margin:10px 0 6px">Классы</div>
+        ${classes.length
+          ? classes.map(c => `<label class="chk" style="margin-bottom:6px"><input type="checkbox" class="tch" value="${esc(c.id)}"> ${esc(c.name)}</label>`).join('')
+          : '<div class="muted">Классов пока нет — назначите позже</div>'}`,
+      footer: '<button class="btn" data-m="cancel">Отмена</button><button class="btn primary" data-m="save">Создать</button>'
+    });
+    M.o.onSave = async () => {
+      const name = $('#tName').value.trim();
+      const login = $('#tLogin').value.trim();
+      const pass = $('#tPass').value;
+      const cls = Array.from(document.querySelectorAll('.tch:checked')).map(i => i.value);
+      if (!name) return 'Укажите ФИО';
+      if (!LOGIN_RE.test(login)) return 'Логин: 3–32 символа, буквы, цифры, точка, дефис, подчёркивание';
+      if (login.toLowerCase() === 'admin') return 'Логин «admin» зарезервирован';
+      if (pass.length < 4) return 'Пароль — минимум 4 символа';
+      if (S.users.some(u => String(u.login).toLowerCase() === login.toLowerCase())) return 'Логин уже занят';
+      const creds = await Auth.newPass(pass);
+      return commit(() => {
+        S.users.push({
+          id: Auth.uid(), login, name, role: 'teacher', schoolId: me.schoolId, classes: cls,
+          created: new Date().toISOString(), salt: creds.salt, pass: creds.pass
+        });
+      });
+    };
+  }
+
+  /* ================= ДЕЙСТВИЯ ================= */
   const A = {
     print: () => window.print(),
     resetPeriod: () => { ui.from = ui.to = ''; render(); },
+    wizard: () => openWizard(),
+
     addGrade: el => gradeForm(el.dataset.st),
-    editGrade: el => gradeForm(byId(S.grades, el.dataset.id).studentId, el.dataset.id),
-    addStudent: () => nameForm('Новый ученик', 'ФИО', '', n => { S.students.push({id: uid(), name: n}); }, 'Фамилия Имя'),
-    editStudent: el => { const s = byId(S.students, el.dataset.id); nameForm('Изменение данных ученика', 'ФИО', s.name, n => { s.name = n; }); },
+    editGrade: el => { const g = byId(S.grades, el.dataset.id); if (g) gradeForm(g.studentId, g.id); },
+
+    addStudent: () => studentForm(null),
+    editStudent: el => { const s = byId(S.students, el.dataset.id); if (s) studentForm(s); },
     delStudent: el => {
       const s = byId(S.students, el.dataset.id);
-      if (!confirm(`Удалить ученика «${s.name}» и все его оценки?`)) return;
-      S.students = S.students.filter(x => x.id !== s.id);
-      S.grades = S.grades.filter(g => g.studentId !== s.id);
-      if (ui.studentId === s.id) ui.studentId = null;
-      save(); render(); toast('Ученик удалён');
+      if (!s || !confirm(`Удалить ученика «${s.name}» и все его оценки?`)) return;
+      doCommit(() => {
+        S.grades = S.grades.filter(g => g.studentId !== s.id);
+        S.students = S.students.filter(x => x.id !== s.id);
+        if (ui.studentId === s.id) ui.studentId = null;
+      }, 'Ученик удалён');
     },
-    addSubject: () => nameForm('Новый предмет', 'Название предмета', '', n => { S.subjects.push({id: uid(), name: n}); }),
-    editSubject: el => { const s = byId(S.subjects, el.dataset.id); nameForm('Изменение предмета', 'Название предмета', s.name, n => { s.name = n; }); },
+
+    addClass: () => classForm(null),
+    editClass: el => { const c = byId(S.classes, el.dataset.id); if (c) classForm(c); },
+    delClass: el => {
+      const c = byId(S.classes, el.dataset.id);
+      if (!c) return;
+      const n = studentsOf(c.id).length;
+      if (!confirm(`Удалить класс «${c.name}»${n ? ` и ${n} ${plural(n, 'ученика', 'учеников', 'учеников')}` : ''}? Все оценки этих учеников тоже будут удалены.`)) return;
+      doCommit(() => {
+        const stIds = new Set(S.students.filter(s => s.classId === c.id).map(s => s.id));
+        S.grades = S.grades.filter(g => !stIds.has(g.studentId));
+        S.students = S.students.filter(s => s.classId !== c.id);
+        S.classes = S.classes.filter(x => x.id !== c.id);
+        S.users.forEach(u => { if (u.classes) u.classes = u.classes.filter(id => id !== c.id); });
+        if (ui.classId === c.id) ui.classId = null;
+        if (ui.studentId && stIds.has(ui.studentId)) ui.studentId = null;
+        if (ui.stClass === c.id) ui.stClass = 'all';
+      }, 'Класс удалён');
+    },
+
+    addSubject: () => nameForm('Новый предмет', 'Название предмета', '', n => {
+      S.subjects.push({ id: uid(), schoolId: me.schoolId, name: n });
+    }),
+    editSubject: el => {
+      const s = byId(S.subjects, el.dataset.id); if (!s) return;
+      nameForm('Изменение предмета', 'Название предмета', s.name, n => { s.name = n; });
+    },
     delSubject: el => {
-      const s = byId(S.subjects, el.dataset.id), n = S.grades.filter(g => g.subjectId === s.id).length;
+      const s = byId(S.subjects, el.dataset.id); if (!s) return;
+      const n = S.grades.filter(g => g.subjectId === s.id).length;
       if (!confirm(`Удалить предмет «${s.name}»${n ? ` и ${n} ${plural(n, 'оценку', 'оценки', 'оценок')}` : ''}?`)) return;
-      S.subjects = S.subjects.filter(x => x.id !== s.id);
-      S.grades = S.grades.filter(g => g.subjectId !== s.id);
-      if (ui.subjectId === s.id) ui.subjectId = null;
-      save(); render(); toast('Предмет удалён');
+      doCommit(() => {
+        S.grades = S.grades.filter(g => g.subjectId !== s.id);
+        S.subjects = S.subjects.filter(x => x.id !== s.id);
+        if (ui.subjectId === s.id) ui.subjectId = null;
+      }, 'Предмет удалён');
     },
+
     addType: () => typeForm(null),
-    editType: el => typeForm(byId(S.types, el.dataset.id)),
+    editType: el => { const t = byId(S.types, el.dataset.id); if (t) typeForm(t); },
     delType: el => {
-      const t = byId(S.types, el.dataset.id), n = S.grades.filter(g => g.typeId === t.id).length;
+      const t = byId(S.types, el.dataset.id); if (!t) return;
+      const n = S.grades.filter(g => g.typeId === t.id).length;
       if (!confirm(`Удалить вид работы «${t.name}»${n ? ` и ${n} ${plural(n, 'оценку', 'оценки', 'оценок')} с этим видом` : ''}?`)) return;
-      S.types = S.types.filter(x => x.id !== t.id);
-      S.grades = S.grades.filter(g => g.typeId !== t.id);
-      if (ui.type === t.id) ui.type = 'all';
-      save(); render(); toast('Вид работы удалён');
+      doCommit(() => {
+        S.grades = S.grades.filter(g => g.typeId !== t.id);
+        S.types = S.types.filter(x => x.id !== t.id);
+        if (ui.type === t.id) ui.type = 'all';
+      }, 'Вид работы удалён');
     },
+
+    createTeacher: () => createTeacherDlg(),
+    issueTeacherCode: () => issueCodeDlg('teacher'),
+    editTeacherClasses: el => {
+      const t = byId(S.users, el.dataset.id); if (!t) return;
+      openChecks({
+        title: 'Классы учителя', sub: `${t.name} (${t.login})`,
+        options: schoolClasses().map(c => ({ value: c.id, label: c.name, checked: (t.classes || []).includes(c.id) })),
+        onSave: sel => commit(() => { t.classes = sel; })
+      });
+    },
+    delTeacher: el => {
+      const t = byId(S.users, el.dataset.id); if (!t) return;
+      if (!confirm(`Удалить учителя «${t.name}» (логин ${t.login})?`)) return;
+      doCommit(() => { S.users = S.users.filter(u => u.id !== t.id); }, 'Учитель удалён');
+    },
+
+    createSchool: () => openForm({
+      title: 'Новая школа',
+      values: { name: '' },
+      fields: [{ key: 'name', label: 'Название школы', required: true, ph: 'Школа №1' }],
+      onSave: async v => {
+        let code;
+        const r = await commit(() => {
+          const school = { id: uid(), name: v.name, year: defaultYear(), weighted: true, created: new Date().toISOString() };
+          S.schools.push(school);
+          DEFAULT_TYPES.forEach(t => S.types.push({ id: uid(), schoolId: school.id, name: t.name, short: t.short, weight: t.weight }));
+          code = genCode();
+          S.inviteCodes.push({ code, role: 'director', schoolId: school.id, classIds: [], createdBy: 'admin', created: new Date().toISOString(), used: false });
+        });
+        if (r) return r;
+        setTimeout(() => showCode(code, 'Директор школы «' + v.name + '»'), 250);
+        return null;
+      }
+    }),
+    newSchoolCode: el => issueCodeDlg('director', el.dataset.id),
+    schoolCodes: el => schoolCodesDlg(el.dataset.id),
+    delSchool: el => {
+      const sc = byId(S.schools, el.dataset.id); if (!sc) return;
+      if (!confirm(`Удалить школу «${sc.name}» со всеми классами, учениками, оценками, предметами и пользователями?`)) return;
+      doCommit(() => {
+        const clsIds = new Set(S.classes.filter(c => c.schoolId === sc.id).map(c => c.id));
+        const stIds = new Set(S.students.filter(s => clsIds.has(s.classId)).map(s => s.id));
+        S.grades = S.grades.filter(g => !stIds.has(g.studentId));
+        S.students = S.students.filter(s => !clsIds.has(s.classId));
+        S.classes = S.classes.filter(c => c.schoolId !== sc.id);
+        S.subjects = S.subjects.filter(s => s.schoolId !== sc.id);
+        S.types = S.types.filter(t => t.schoolId !== sc.id);
+        S.inviteCodes = S.inviteCodes.filter(c => c.schoolId !== sc.id);
+        S.users = S.users.filter(u => u.schoolId !== sc.id);
+        S.schools = S.schools.filter(x => x.id !== sc.id);
+      }, 'Школа удалена');
+    },
+    delUser: el => {
+      const u = byId(S.users, el.dataset.id); if (!u) return;
+      if (!confirm(`Удалить аккаунт «${u.login}» (${u.name})?`)) return;
+      doCommit(() => { S.users = S.users.filter(x => x.id !== u.id); }, 'Аккаунт удалён');
+    },
+
+    connectToken: () => { Store.setToken(null); Store.ensureToken().then(ok => { render(); if (ok) toast('Токен подключён'); }); },
+    replaceToken: () => { Store.setToken(null); Store.ensureToken().then(ok => { render(); if (ok) toast('Токен обновлён'); }); },
+    dropToken: () => { Store.setToken(null); render(); toast('Токен отключён'); },
+    applyRepo: () => {
+      const v = ($('#repoOv') || {}).value || '';
+      if (v.trim().indexOf('/') > 0) { Store.setRepo(v.trim()); location.reload(); }
+      else toast('Укажите репозиторий в формате owner/repo');
+    },
+
     export: () => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], {type: 'application/json'}));
-      a.download = 'zhurnal-' + todayStr() + '.json'; a.click();
+      a.download = 'db-backup-' + todayStr() + '.json';
+      a.click();
     },
     import: () => $('#importFile').click(),
-    clearGrades: () => { if (confirm('Удалить ВСЕ оценки по всем предметам?')) { S.grades = []; save(); render(); toast('Оценки удалены'); } },
-    reseed: () => { if (confirm('Все текущие данные будут заменены тестовыми. Продолжить?')) { S = seed(); ui.studentId = ui.subjectId = null; save(); render(); toast('Тестовые данные загружены'); } }
+    clearGrades: () => {
+      if (!confirm('Удалить ВСЕ оценки школы?')) return;
+      doCommit(() => {
+        const stIds = new Set(S.students.filter(s => { const c = classOf(s); return c && c.schoolId === me.schoolId; }).map(s => s.id));
+        S.grades = S.grades.filter(g => !stIds.has(g.studentId));
+      }, 'Оценки удалены');
+    }
   };
+
+  function defaultYear() {
+    const now = new Date();
+    const y = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+    return y + '/' + (y + 1);
+  }
 
   /* ================= СОБЫТИЯ ================= */
   document.addEventListener('click', e => {
+    const w = e.target.closest('[data-w]');
+    if (w && W) { wizardAction(w.dataset.w, w); return; }
+
+    const cp = e.target.closest('[data-copy]');
+    if (cp) { copyText(cp.dataset.copy); return; }
+
+    const dc = e.target.closest('[data-delcode]');
+    if (dc) { delCode(dc.dataset.delcode); return; }
+
     const m = e.target.closest('[data-m]');
     if (m && M) {
       if (m.dataset.m === 'cancel') closeModal();
       else if (m.dataset.m === 'save') submitModal();
-      else if (m.dataset.m === 'del') { M.o.onDelete(); save(); closeModal(); render(); toast('Удалено'); }
+      else if (m.dataset.m === 'copy') copyText(($('#bigcode') || {}).textContent || '');
+      else if (m.dataset.m === 'del' && M.o.onDelete) { const fn = M.o.onDelete; closeModal(); fn(); }
       return;
     }
+
     const gv = e.target.closest('[data-gv]');
     if (gv && M) {
       M.v.value = +gv.dataset.gv;
       document.querySelectorAll('#modal [data-gv]').forEach(b => b.classList.toggle('sel', b === gv));
       return;
     }
-    if (e.target.id === 'modal') return closeModal();
+
+    if (e.target.id === 'modal') { if (W) closeWizard(); else closeModal(); return; }
+
     const nav = e.target.closest('[data-nav]');
     if (nav) { ui.view = nav.dataset.nav; render(); window.scrollTo(0, 0); return; }
+
     const act = e.target.closest('[data-act]');
     if (act && A[act.dataset.act]) A[act.dataset.act](act);
   });
@@ -626,12 +1349,18 @@
     const el = e.target;
     if (el.dataset.ui) {
       ui[el.dataset.ui] = el.value;
+      if (el.dataset.ui === 'classId') { ui.studentId = null; ui.subjectId = null; ui.type = 'all'; }
       if (el.dataset.ui === 'subjectId') ui.type = 'all';
       render();
-      if (el.id === 'search') { const s = $('#search'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+      if (el.id === 'search') { const s = $('#search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }
+    } else if (el.dataset.w === 'sub' && W) {
+      if (el.checked) W.subs.add(el.value); else W.subs.delete(el.value);
     } else if (el.dataset.set && e.type === 'change') {
       const k = el.dataset.set;
-      S.settings[k] = el.type === 'checkbox' ? el.checked : el.value.trim();
+      const school = mySchool();
+      if (!school) return;
+      if (k === 'weighted') school.weighted = el.checked;
+      else school[k] = el.value.trim();
       save(); render();
     }
   }
@@ -639,10 +1368,14 @@
   document.addEventListener('input', e => { if (e.target.id === 'search') onUi(e); });
 
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (W) return closeWizard();
+      if (M) return closeModal();
+      return;
+    }
     if (!M) return;
-    if (e.key === 'Escape') return closeModal();
     const tag = document.activeElement.tagName;
-    if (['2', '3', '4', '5'].includes(e.key) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) && M.o.fields.some(f => f.type === 'grade')) {
+    if (['2', '3', '4', '5'].includes(e.key) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) && (M.o.fields || []).some(f => f.type === 'grade')) {
       M.v.value = +e.key;
       document.querySelectorAll('#modal [data-gv]').forEach(b => b.classList.toggle('sel', +b.dataset.gv === M.v.value));
     } else if (e.key === 'Enter' && tag !== 'TEXTAREA' && tag !== 'BUTTON') { e.preventDefault(); submitModal(); }
@@ -654,21 +1387,26 @@
     r.onload = () => {
       try {
         const d = JSON.parse(r.result);
-        if (!Array.isArray(d.students) || !Array.isArray(d.subjects) || !Array.isArray(d.types) || !Array.isArray(d.grades) || !d.settings) throw 0;
+        if (!Array.isArray(d.users) || !Array.isArray(d.schools) || !Array.isArray(d.classes) ||
+            !Array.isArray(d.students) || !Array.isArray(d.subjects) || !Array.isArray(d.types) ||
+            !Array.isArray(d.grades) || !Array.isArray(d.inviteCodes)) throw 0;
         if (!confirm('Текущие данные будут заменены данными из файла. Продолжить?')) return;
-        S = d; ui.studentId = ui.subjectId = null; save(); render(); toast('Данные импортированы');
+        doCommit(() => { S = d; }, 'Данные импортированы').then(ok => { if (ok) location.reload(); });
       } catch { alert('Не удалось прочитать файл: неверный формат'); }
     };
     r.readAsText(f); e.target.value = '';
   };
 
-  /* ===== Сессия: имя пользователя и выход ===== */
-  const session = Auth.current();
-  if (session) $('#whoami').textContent = session.name || session.login;
+  /* ================= СТАРТ ================= */
+  $('#whoami').textContent = (me.name || me.login) + ' · ' + (ROLE_LABEL[role] || role);
   $('#logoutBtn').addEventListener('click', () => { Auth.logout(); location.href = 'login.html'; });
 
-  save();
   render();
+  $('#boot').style.display = 'none';
+  $('.app').hidden = false;
+
+  /* директор без классов — сразу автонастройка */
+  if (role === 'director' && schoolClasses().length === 0) setTimeout(openWizard, 150);
 })();
 </script>
 </body>

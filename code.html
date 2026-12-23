@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Регистрация по коду — Электронный журнал</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/site.css">
+<script src="js/store.js"></script>
+<script src="js/auth.js"></script>
+<script>if (Auth.session()) location.replace('app.html');</script>
+</head>
+<body class="login-body">
+
+<div class="login-card" style="max-width:440px">
+  <div class="login-brand">📒 Электронный журнал</div>
+  <h1>Ввод кода</h1>
+  <p class="sub">Введите 8-значный пригласительный код, чтобы создать аккаунт.</p>
+
+  <!-- Шаг 1: код -->
+  <form id="codeForm" novalidate>
+    <label class="field" for="code">Пригласительный код
+      <input type="text" id="code" class="code-input" maxlength="8" placeholder="XXXXXXXX"
+             autocomplete="off" autocapitalize="characters" spellcheck="false" required autofocus>
+    </label>
+    <div class="err" id="codeErr" hidden></div>
+    <button class="btn btn-primary btn-block btn-lg" type="submit" id="codeBtn">Продолжить</button>
+  </form>
+
+  <!-- Шаг 2: аккаунт (появляется после проверки кода) -->
+  <form id="regForm" hidden novalidate>
+    <div class="reg-info" id="regInfo"></div>
+    <label class="field" for="rname">ФИО
+      <input type="text" id="rname" placeholder="Иванов Иван Иванович" autocomplete="name" required>
+    </label>
+    <label class="field" for="rlogin">Логин
+      <input type="text" id="rlogin" placeholder="director1" autocomplete="username" required>
+    </label>
+    <label class="field" for="rpass">Пароль
+      <span class="pw-wrap">
+        <input type="password" id="rpass" placeholder="Минимум 4 символа" autocomplete="new-password" required>
+        <button type="button" class="pw-toggle" id="pwToggle" tabindex="-1">Показать</button>
+      </span>
+    </label>
+    <label class="field" for="rpass2">Повторите пароль
+      <input type="password" id="rpass2" placeholder="Ещё раз" autocomplete="new-password" required>
+    </label>
+    <div class="err" id="regErr" hidden></div>
+    <button class="btn btn-primary btn-block btn-lg" type="submit" id="regBtn">Создать аккаунт</button>
+    <button class="btn btn-block" type="button" id="backBtn" style="margin-top:8px">Ввести другой код</button>
+  </form>
+
+  <div class="hint">Код выдаёт суперадмин (директора) или директор (учителей)</div>
+  <a class="back" href="login.html">Уже есть аккаунт? Войти →</a>
+  <a class="back" href="index.html">← На главную страницу</a>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var codeForm = document.getElementById('codeForm'),
+      regForm = document.getElementById('regForm'),
+      codeEl = document.getElementById('code'),
+      codeErr = document.getElementById('codeErr'),
+      codeBtn = document.getElementById('codeBtn'),
+      regErr = document.getElementById('regErr'),
+      regBtn = document.getElementById('regBtn'),
+      regInfo = document.getElementById('regInfo'),
+      found = null,          /* найденный код */
+      dbRef = null;          /* загруженная база */
+
+  function showErr(el, msg) {
+    el.textContent = msg; el.hidden = false;
+    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+  }
+
+  codeEl.addEventListener('input', function () {
+    codeEl.value = codeEl.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  });
+
+  codeForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    codeErr.hidden = true;
+    var code = codeEl.value.trim().toUpperCase();
+    if (code.length !== 8) return showErr(codeErr, 'Код состоит из 8 символов.');
+    codeBtn.disabled = true; codeBtn.textContent = 'Проверка…';
+    Store.load().then(function (db) {
+      dbRef = db;
+      var c = null;
+      var codes = db.inviteCodes || [];
+      for (var i = 0; i < codes.length; i++) if (codes[i].code === code) { c = codes[i]; break; }
+      if (!c) { showErr(codeErr, 'Код не найден. Проверьте введённые символы.'); return; }
+      if (c.used) { showErr(codeErr, 'Этот код уже использован.'); return; }
+      found = c;
+      var role = c.role === 'director' ? 'Директор' : 'Учитель';
+      var school = (db.schools || []).filter(function (s) { return s.id === c.schoolId; })[0];
+      regInfo.innerHTML = '<div class="reg-role">' + role + '</div>' +
+        '<div class="reg-school">Школа: <b>' + (school ? school.name : '—') + '</b></div>' +
+        '<div class="reg-hint">Придумайте логин и пароль — они станут вашими входными данными.</div>';
+      codeForm.hidden = true;
+      regForm.hidden = false;
+      document.getElementById('rname').focus();
+    }).catch(function () {
+      showErr(codeErr, 'Не удалось загрузить базу. Обновите страницу.');
+    }).then(function () {
+      codeBtn.disabled = false; codeBtn.textContent = 'Продолжить';
+    });
+  });
+
+  document.getElementById('backBtn').addEventListener('click', function () {
+    found = null; dbRef = null;
+    regForm.hidden = true; codeForm.hidden = false;
+    regErr.hidden = true; codeEl.value = ''; codeEl.focus();
+  });
+
+  document.getElementById('pwToggle').addEventListener('click', function () {
+    var p = document.getElementById('rpass');
+    var show = p.type === 'password';
+    p.type = show ? 'text' : 'password';
+    this.textContent = show ? 'Скрыть' : 'Показать';
+  });
+
+  regForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    regErr.hidden = true;
+    var name = document.getElementById('rname').value.trim(),
+        login = document.getElementById('rlogin').value.trim(),
+        pw = document.getElementById('rpass').value,
+        pw2 = document.getElementById('rpass2').value;
+    if (!found || !dbRef) return showErr(regErr, 'Код не найден.');
+    regBtn.disabled = true; regBtn.textContent = 'Создание…';
+
+    /* Аккаунт пишется в базу — нужен токен доступа */
+    Store.ensureToken().then(function (ok) {
+      if (!ok) { showErr(regErr, 'Для создания аккаунта подключите токен доступа к базе.'); return; }
+      return Auth.registerByCode(found.code, login, pw, pw2, name, dbRef).then(function (r) {
+        if (!r.ok) { showErr(regErr, r.err); return; }
+        return Store.save(dbRef).then(function () {
+          location.href = 'app.html';
+        }).catch(function (e) {
+          /* откат: код снова свободен, пользователь не создан */
+          dbRef.users.pop();
+          found.used = false; found.usedBy = null; found.usedAt = null;
+          showErr(regErr, 'Не удалось сохранить в базу: ' + (e.message || 'ошибка'));
+        });
+      });
+    }).catch(function (e) {
+      showErr(regErr, 'Ошибка: ' + (e.message || 'неизвестная'));
+    }).then(function () {
+      regBtn.disabled = false; regBtn.textContent = 'Создать аккаунт';
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
