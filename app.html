@@ -958,14 +958,15 @@
       const t = typeOf(c.typeId);
       const hasGrades = S.grades.some(g => g.subjectId === sub.id && g.date === c.date && g.typeId === c.typeId
         && studentsOf(cls.id).some(s => s.id === g.studentId));
-      const x = canCol && c.id && !hasGrades
-        ? `<button class="colx noprint" data-act="delColumn" data-id="${esc(c.id)}" title="Удалить столбец">×</button>` : '';
+      /* учитель удаляет любой столбец; директор — только пустой (оценки не трогает) */
+      const x = (editable || (canCol && !hasGrades))
+        ? `<button class="colx noprint" data-act="delColumn" data-date="${c.date}" data-type="${esc(c.typeId)}" title="Удалить столбец${hasGrades ? ' вместе с оценками' : ''}">×</button>` : '';
       return `<th class="c colh" title="${esc(fmtDate(c.date))} · ${esc(t.name)}"><b>${esc(fmtDate(c.date).slice(0, 5))}</b><small>${esc(t.short)}</small>${x}</th>`;
     }).join('') + '<th class="c">Средний балл</th><th class="c">Итоговая</th>';
 
     const note = editable
       ? (cols.length
-          ? 'Нажмите «+» в пустой ячейке, чтобы поставить оценку именно в этот столбец; на существующую оценку — чтобы изменить или удалить её. В окне оценки: «•» — не принёс работу (через 2 дня станет «2•» и пойдёт в средний балл), «Двойная оценка» — две оценки сразу. Быстрый ввод: клавиши 2–5 и Enter.'
+          ? 'Нажмите «+» в пустой ячейке, чтобы поставить оценку именно в этот столбец; на существующую оценку — чтобы изменить или удалить её. В окне оценки: «•» — не принёс работу (через 2 дня станет «2•» и пойдёт в средний балл), «Двойная оценка» — две оценки сразу. Столбец удаляется кнопкой «×» в его заголовке (оценки — с подтверждением). Быстрый ввод: клавиши 2–5 и Enter.'
           : 'Пока нет столбцов — нажмите «＋ Столбец» сверху: выберите дату и вид работы (по умолчанию ДЗ), и в журнале появится столбец для оценок.')
       : (cols.length
           ? 'Режим просмотра: редактирование оценок доступно учителям этого класса.'
@@ -1413,12 +1414,26 @@
     editGrade: el => { const g = byId(S.grades, el.dataset.id); if (g) gradeForm(g.studentId, g.id); },
     addColumn: () => columnForm(),
     delColumn: el => {
-      const c = byId(explicitCols(), el.dataset.id);
-      if (!c) return;
-      const stIds = new Set(studentsOf(c.classId).map(s => s.id));
-      const has = S.grades.some(g => g.subjectId === c.subjectId && g.date === c.date && g.typeId === c.typeId && stIds.has(g.studentId));
-      if (has) return;
-      doCommit(() => { S.columns = explicitCols().filter(x => x.id !== c.id); }, 'Столбец удалён');
+      const classes = scopeClasses();
+      const cls = byId(classes, ui.classId) || classes[0];
+      const subs = schoolSubjects();
+      const sub = byId(subs, ui.subjectId) || subs[0];
+      if (!cls || !sub) return;
+      const date = el.dataset.date, typeId = el.dataset.type;
+      const stIds = new Set(studentsOf(cls.id).map(s => s.id));
+      const inCol = g => g.subjectId === sub.id && g.date === date && g.typeId === typeId && stIds.has(g.studentId);
+      const gs = S.grades.filter(inCol);
+      if (gs.length && role !== 'teacher') return; /* директор оценки не удаляет */
+      const n = markCount(gs);
+      const msg = n
+        ? `Удалить столбец ${fmtDate(date)} и ${n} ${plural(n, 'оценку', 'оценки', 'оценок')} в нём?`
+        : `Удалить столбец ${fmtDate(date)}?`;
+      if (!confirm(msg)) return;
+      doCommit(() => {
+        S.grades = S.grades.filter(g => !inCol(g));
+        if (Array.isArray(S.columns))
+          S.columns = S.columns.filter(c => !(c.classId === cls.id && c.subjectId === sub.id && c.date === date && c.typeId === typeId));
+      }, 'Столбец удалён');
     },
 
     addStudent: () => studentForm(null),
