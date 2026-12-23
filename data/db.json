@@ -35,8 +35,97 @@
       "usedAt": "2026-12-23T15:37:27.183Z"
     }
   ],
-  "classes": [],
-  "subjects": [],
+  "classes": [
+    {
+      "id": "u_6o0owexk",
+      "schoolId": "u_58c3uwtb",
+      "number": 5,
+      "letter": "А",
+      "name": "5 «А»"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "u_kxa7hwr3",
+      "schoolId": "u_58c3uwtb",
+      "name": "Математика"
+    },
+    {
+      "id": "u_64alf0n0",
+      "schoolId": "u_58c3uwtb",
+      "name": "Русский язык"
+    },
+    {
+      "id": "u_kwpgqnct",
+      "schoolId": "u_58c3uwtb",
+      "name": "Литература"
+    },
+    {
+      "id": "u_ftn84d3j",
+      "schoolId": "u_58c3uwtb",
+      "name": "Физика"
+    },
+    {
+      "id": "u_jf273u8q",
+      "schoolId": "u_58c3uwtb",
+      "name": "Химия"
+    },
+    {
+      "id": "u_qxwoj3qz",
+      "schoolId": "u_58c3uwtb",
+      "name": "Биология"
+    },
+    {
+      "id": "u_u2zqiynr",
+      "schoolId": "u_58c3uwtb",
+      "name": "История"
+    },
+    {
+      "id": "u_6twkghmn",
+      "schoolId": "u_58c3uwtb",
+      "name": "Обществознание"
+    },
+    {
+      "id": "u_saft3spb",
+      "schoolId": "u_58c3uwtb",
+      "name": "География"
+    },
+    {
+      "id": "u_154r8zbf",
+      "schoolId": "u_58c3uwtb",
+      "name": "Английский язык"
+    },
+    {
+      "id": "u_4ikbun8d",
+      "schoolId": "u_58c3uwtb",
+      "name": "Информатика"
+    },
+    {
+      "id": "u_7slmlkz4",
+      "schoolId": "u_58c3uwtb",
+      "name": "Физическая культура"
+    },
+    {
+      "id": "u_gwvoy6tj",
+      "schoolId": "u_58c3uwtb",
+      "name": "Музыка"
+    },
+    {
+      "id": "u_2k8cm9c5",
+      "schoolId": "u_58c3uwtb",
+      "name": "Изобразительное искусство"
+    },
+    {
+      "id": "u_ovpuwfde",
+      "schoolId": "u_58c3uwtb",
+      "name": "Технология"
+    },
+    {
+      "id": "u_mi4kqwya",
+      "schoolId": "u_58c3uwtb",
+      "name": "ОБЖ"
+    }
+  ],
   "students": [],
   "types": [
     {
