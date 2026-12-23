@@ -1061,6 +1061,15 @@
       "typeId": "u_9fa6gtq6",
       "date": "2026-12-24",
       "comment": ""
+    },
+    {
+      "id": "u_hfuc9i0u",
+      "studentId": "u_7ql0bipv",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_9fa6gtq6",
+      "date": "2026-12-24",
+      "comment": ""
     }
   ],
   "settings": {},
