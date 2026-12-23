@@ -11,6 +11,19 @@
       "created": "2026-12-23T15:37:27.183Z",
       "salt": "114974247a5c0fb3",
       "pass": "sha256:5668b53ba3808876488451a8a203029a03a7577e38146e1f6e81533c3d6301c8"
+    },
+    {
+      "id": "u_sfy262cd",
+      "login": "училка1",
+      "name": "Иванов Иван",
+      "role": "teacher",
+      "schoolId": "u_58c3uwtb",
+      "classes": [
+        "u_6o0owexk"
+      ],
+      "created": "2026-12-23T15:46:37.942Z",
+      "salt": "6d1e5465bf755a07",
+      "pass": "sha256:6b801597a34856889e350795d6a89e15a7544e3e7a0bc98bfbb86589bba72ef5"
     }
   ],
   "schools": [
