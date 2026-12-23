@@ -413,6 +413,15 @@
       "typeId": "u_b3n3hpuz",
       "date": "2026-12-23",
       "comment": ""
+    },
+    {
+      "id": "u_tiytsb7h",
+      "studentId": "u_p9nl29j4",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": "не сделано дз"
     }
   ],
   "settings": {}
