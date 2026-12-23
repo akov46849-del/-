@@ -89,6 +89,7 @@
   .v4{background:var(--r4-bg);color:var(--r4);border-color:var(--r4-b)}
   .v3{background:var(--r3-bg);color:var(--r3);border-color:var(--r3-b)}
   .v2{background:var(--r2-bg);color:var(--r2);border-color:var(--r2-b)}
+  .vdot{background:#fdf3d7;color:#9a7b1f;border-color:#e0c35f}
   .addg{width:28px;height:28px;border:1px dashed #aab2bf;background:#fff;color:#7b8594;border-radius:3px;cursor:pointer;font-size:16px;line-height:1}
   .addg:hover{border-color:var(--accent);color:var(--accent);background:#f2f6fb}
 
@@ -369,14 +370,38 @@
     return list.sort((a, b) => a.date.localeCompare(b.date) || typeOf(a.typeId).name.localeCompare(typeOf(b.typeId).name));
   }
 
+  /* Точка (не принёс работу): свежая — предупреждение, в средний балл не идёт;
+     если её не убрать за 2 дня — считается двойкой («2•»). */
+  function dotExpired(g) {
+    if (g.value !== 'dot') return false;
+    const d = new Date(g.date + 'T00:00:00');
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    return (now - d) / 864e5 >= 2;
+  }
+  function effValue(g) {
+    if (g.value === 'dot') return dotExpired(g) ? 2 : null;
+    return g.value;
+  }
+  /* Сколько оценок даёт запись: 1 — обычная, 2 — двойная, 0 — свежая точка */
+  const markCount = list => list.reduce((n, g) =>
+    n + (effValue(g) != null ? 1 : 0) + (g.value !== 'dot' && g.value2 ? 1 : 0), 0);
+
   function avg(list) {
     if (!list.length) return null;
+    const es = [];
+    list.forEach(g => {
+      const v = effValue(g);
+      if (v == null) return;
+      es.push({ v, t: g.typeId });
+      if (g.value !== 'dot' && g.value2) es.push({ v: g.value2, t: g.typeId });
+    });
+    if (!es.length) return null;
     if (weighted()) {
       let s = 0, w = 0;
-      list.forEach(g => { const k = Number(typeOf(g.typeId).weight) || 0; s += g.value * k; w += k; });
+      es.forEach(e => { const k = Number(typeOf(e.t).weight) || 0; s += e.v * k; w += k; });
       if (w > 0) return s / w;
     }
-    return list.reduce((a, g) => a + g.value, 0) / list.length;
+    return es.reduce((a, e) => a + e.v, 0) / es.length;
   }
   const mean = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
   const sc = a => a == null ? 's0' : a >= 4.5 ? 's5' : a >= 3.5 ? 's4' : a >= 2.5 ? 's3' : 's2';
@@ -392,8 +417,18 @@
   }
   const chip = (g, ed) => {
     const t = typeOf(g.typeId);
+    const edA = ed ? `data-act="editGrade" data-id="${g.id}"` : '';
+    if (g.value === 'dot') {
+      const exp = dotExpired(g);
+      const tip = esc((exp
+        ? `Срок вышел: не принесённая работа поставлена как 2\n${fmtDate(g.date)}`
+        : `Точка — не принесена работа\n${fmtDate(g.date)} — убрать в течение 2 дней`)
+        + (g.comment ? '\n' + g.comment : '')).replace(/\n/g, '&#10;');
+      return `<span class="chip ${exp ? 'v2' : 'vdot'}${ed ? ' ed' : ''}" ${edA} title="${tip}">${exp ? '2•' : '•'}<sub>${esc(t.short)}</sub></span>`;
+    }
+    const val = g.value2 ? `${g.value}/${g.value2}` : g.value;
     const tip = esc(`${t.name}\n${fmtDate(g.date)}${g.comment ? '\n' + g.comment : ''}`).replace(/\n/g, '&#10;');
-    return `<span class="chip v${g.value}${ed ? ' ed' : ''}" ${ed ? `data-act="editGrade" data-id="${g.id}"` : ''} title="${tip}">${g.value}<sub>${esc(t.short)}</sub></span>`;
+    return `<span class="chip v${g.value}${ed ? ' ed' : ''}" ${edA} title="${tip}">${val}<sub>${esc(t.short)}</sub></span>`;
   };
 
   function genCode() {
@@ -515,7 +550,14 @@
     const fields = (o.fields || []).map(f => {
       const val = M.v[f.key];
       if (f.type === 'grade')
-        return `<div class="field">${f.label}<div class="gsel">${[5, 4, 3, 2].map(n => `<button type="button" class="v${n}${val === n ? ' sel' : ''}" data-gv="${n}">${n}</button>`).join('')}</div></div>`;
+        return `<div class="field">${f.label}<div class="gsel">${[5, 4, 3, 2].map(n => `<button type="button" class="v${n}${val === n ? ' sel' : ''}" data-gv="${n}">${n}</button>`).join('')}<button type="button" class="vdot${val === 'dot' ? ' sel' : ''}" data-gv="dot" title="Не принёс работу">•</button></div>
+          <div class="muted" style="font-size:12px;margin-top:4px">• — не принёс работу. Если точку не убрать за 2 дня, она станет «2•» и пойдёт в средний балл как двойка.</div></div>`;
+      if (f.type === 'grade2') {
+        const v2 = M.v.value2;
+        return `<div class="field">${f.label}
+          <label class="chk" style="margin:0 0 6px"><input type="checkbox" id="f_value2en" ${v2 ? 'checked' : ''}> Двойная оценка — две оценки сразу</label>
+          <div class="gsel" id="g2sel"${v2 ? '' : ' hidden'}>${[5, 4, 3, 2].map(n => `<button type="button" class="v${n}${v2 === n ? ' sel' : ''}" data-gv2="${n}">${n}</button>`).join('')}</div></div>`;
+      }
       let c;
       if (f.type === 'select') c = `<select id="f_${f.key}">${f.options.map(op => `<option value="${esc(op.value)}" ${op.value === val ? 'selected' : ''}>${esc(op.label)}</option>`).join('')}</select>`;
       else if (f.type === 'textarea') c = `<textarea id="f_${f.key}" rows="2" placeholder="${esc(f.ph || '')}">${esc(val)}</textarea>`;
@@ -528,6 +570,20 @@
       <footer>${o.onDelete ? '<button class="btn danger l" data-m="del">Удалить</button>' : ''}
         <button class="btn" data-m="cancel">Отмена</button><button class="btn primary" data-m="save">Сохранить</button></footer></div>`;
     $('#modal').classList.add('show');
+    const v2en = $('#f_value2en');
+    if (v2en) v2en.addEventListener('change', () => {
+      if (!M) return;
+      if (v2en.checked) {
+        if (M.v.value === 'dot') {
+          M.v.value = 5;
+          document.querySelectorAll('#modal [data-gv]').forEach(b => b.classList.toggle('sel', +b.dataset.gv === 5));
+        }
+        M.v.value2 = M.v.value2 || 5;
+      } else M.v.value2 = null;
+      const s2 = $('#g2sel');
+      if (s2) s2.hidden = !v2en.checked;
+      document.querySelectorAll('#g2sel [data-gv2]').forEach(b => b.classList.toggle('sel', +b.dataset.gv2 === M.v.value2));
+    });
     const first = $('#modal input,#modal select'); if (first && !o.noFocus) first.focus();
   }
 
@@ -550,7 +606,7 @@
     const cur = M;
     const vals = { ...cur.v };
     for (const f of (cur.o.fields || [])) {
-      if (f.type === 'grade') continue;
+      if (f.type === 'grade' || f.type === 'grade2') continue;
       const el = $('#f_' + f.key);
       if (!el) continue;
       vals[f.key] = f.type === 'number' ? parseFloat(el.value) : el.value.trim();
@@ -798,7 +854,7 @@
       </div></div>
       <div class="metrics">
         <div class="metric"><span>Средний балл</span><b>${f2(total)}</b><small>по всем предметам</small></div>
-        <div class="metric"><span>Всего оценок</span><b>${all.length}</b><small>за выбранный период</small></div>
+        <div class="metric"><span>Всего оценок</span><b>${markCount(all)}</b><small>за выбранный период</small></div>
         <div class="metric"><span>Предметов с оценками</span><b>${avgs.length} из ${schoolSubjects().length}</b><small>&nbsp;</small></div>
         <div class="metric"><span>Риск неуспеваемости</span><b>${debts}</b><small>${plural(debts, 'предмет', 'предмета', 'предметов')} со средним ниже 2,5</small></div>
       </div>
@@ -838,11 +894,17 @@
     const stIds = new Set(studs.map(s => s.id));
     const srows = subs.map(sub => {
       const gs = S.grades.filter(g => g.subjectId === sub.id && stIds.has(g.studentId));
-      const c = v => gs.filter(g => g.value === v).length;
+      const evs = [];
+      gs.forEach(g => {
+        const v = effValue(g);
+        if (v != null) evs.push(v);
+        if (g.value !== 'dot' && g.value2) evs.push(g.value2);
+      });
+      const c = v => evs.filter(x => x === v).length;
       const per = studs.map(st => avg(gradesOf(st.id, sub.id))).filter(a => a != null);
-      const q = gs.length ? Math.round((c(5) + c(4)) / gs.length * 100) : null;
+      const q = evs.length ? Math.round((c(5) + c(4)) / evs.length * 100) : null;
       const u = per.length ? Math.round(per.filter(a => a >= 2.5).length / per.length * 100) : null;
-      return `<tr><td class="nm">${esc(sub.name)}</td><td class="c">${gs.length}</td>
+      return `<tr><td class="nm">${esc(sub.name)}</td><td class="c">${evs.length}</td>
         <td class="c">${c(5)}</td><td class="c">${c(4)}</td><td class="c">${c(3)}</td><td class="c">${c(2)}</td>
         <td class="c">${q == null ? '—' : q + '%'}</td><td class="c">${u == null ? '—' : u + '%'}</td><td class="c">${score(mean(per))}</td></tr>`;
     }).join('');
@@ -903,7 +965,7 @@
 
     const note = editable
       ? (cols.length
-          ? 'Нажмите «+» в пустой ячейке, чтобы поставить оценку именно в этот столбец; на существующую оценку — чтобы изменить или удалить её. Быстрый ввод: клавиши 2–5 и Enter.'
+          ? 'Нажмите «+» в пустой ячейке, чтобы поставить оценку именно в этот столбец; на существующую оценку — чтобы изменить или удалить её. В окне оценки: «•» — не принёс работу (через 2 дня станет «2•» и пойдёт в средний балл), «Двойная оценка» — две оценки сразу. Быстрый ввод: клавиши 2–5 и Enter.'
           : 'Пока нет столбцов — нажмите «＋ Столбец» сверху: выберите дату и вид работы (по умолчанию ДЗ), и в журнале появится столбец для оценок.')
       : (cols.length
           ? 'Режим просмотра: редактирование оценок доступно учителям этого класса.'
@@ -956,7 +1018,7 @@
       const per = schoolSubjects().map(s => avg(gradesOf(st.id, s.id))).filter(a => a != null);
       const c = classOf(st);
       return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(st.name)}</td>
-        <td>${esc(c ? c.name : '—')}</td><td class="c">${gs.length}</td><td class="c">${score(mean(per))}</td>
+        <td>${esc(c ? c.name : '—')}</td><td class="c">${markCount(gs)}</td><td class="c">${score(mean(per))}</td>
         ${canEdit ? `<td class="act"><button class="btn sm" data-act="editStudent" data-id="${esc(st.id)}">Изменить</button><button class="btn sm danger" data-act="delStudent" data-id="${esc(st.id)}">Удалить</button></td>` : ''}</tr>`;
     }).join('');
 
@@ -992,7 +1054,7 @@
   function vSubjects() {
     const subs = schoolSubjects();
     const body = subs.map((s, i) => {
-      const n = S.grades.filter(g => g.subjectId === s.id).length;
+      const n = markCount(S.grades.filter(g => g.subjectId === s.id));
       return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(s.name)}</td><td class="c">${n}</td>
         <td class="act"><button class="btn sm" data-act="editSubject" data-id="${esc(s.id)}">Изменить</button><button class="btn sm danger" data-act="delSubject" data-id="${esc(s.id)}">Удалить</button></td></tr>`;
     }).join('');
@@ -1007,7 +1069,7 @@
   function vTypes() {
     const types = schoolTypes();
     const body = types.map((t, i) => {
-      const n = S.grades.filter(g => g.typeId === t.id).length;
+      const n = markCount(S.grades.filter(g => g.typeId === t.id));
       return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(t.name)}</td><td class="c"><b>${esc(t.short)}</b></td><td class="c">${t.weight}</td><td class="c">${n}</td>
         <td class="act"><button class="btn sm" data-act="editType" data-id="${esc(t.id)}">Изменить</button><button class="btn sm danger" data-act="delType" data-id="${esc(t.id)}">Удалить</button></td></tr>`;
     }).join('');
@@ -1191,23 +1253,26 @@
     if (!types.length) return toast('Сначала добавьте вид работы в разделе «Виды работ»');
     openForm({
       title: g ? 'Изменение оценки' : 'Новая оценка', sub: `${st.name} · ${sub.name}`, noFocus: true,
-      values: g ? { value: g.value, typeId: g.typeId, date: g.date, comment: g.comment || '' }
-                : { value: 5,
+      values: g ? { value: g.value, value2: g.value2 || null, typeId: g.typeId, date: g.date, comment: g.comment || '' }
+                : { value: 5, value2: null,
                     typeId: preset && preset.typeId ? preset.typeId : (last.type && byId(types, last.type) ? last.type : types[0].id),
                     date: preset && preset.date ? preset.date : (last.date || todayStr()),
                     comment: '' },
       fields: [
         { key: 'value', type: 'grade', label: 'Оценка' },
+        { key: 'value2', type: 'grade2', label: 'Вторая оценка' },
         { key: 'typeId', type: 'select', label: 'Вид работы', options: types.map(t => ({ value: t.id, label: `${t.name} (вес ${t.weight})` })) },
         { key: 'date', type: 'date', label: 'Дата', required: true },
         { key: 'comment', type: 'textarea', label: 'Комментарий', ph: 'Необязательно' }
       ],
       onSave: async v => {
         if (!v.typeId) return 'Сначала добавьте вид работы';
+        if (v.value === 'dot') v.value2 = null;
         last.type = v.typeId; last.date = v.date;
         return commit(() => {
-          if (g) Object.assign(g, { value: v.value, typeId: v.typeId, date: v.date, comment: v.comment });
-          else S.grades.push({ id: uid(), studentId: stId, subjectId: sub.id, value: v.value, typeId: v.typeId, date: v.date, comment: v.comment });
+          const patch = { value: v.value, value2: v.value2 || null, typeId: v.typeId, date: v.date, comment: v.comment };
+          if (g) Object.assign(g, patch);
+          else S.grades.push(Object.assign({ id: uid(), studentId: stId, subjectId: sub.id }, patch));
         });
       },
       onDelete: g ? () => doCommit(() => { S.grades = S.grades.filter(x => x.id !== g.id); }, 'Оценка удалена') : null
@@ -1530,8 +1595,20 @@
 
     const gv = e.target.closest('[data-gv]');
     if (gv && M) {
-      M.v.value = +gv.dataset.gv;
+      M.v.value = gv.dataset.gv === 'dot' ? 'dot' : +gv.dataset.gv;
       document.querySelectorAll('#modal [data-gv]').forEach(b => b.classList.toggle('sel', b === gv));
+      if (M.v.value === 'dot' && M.v.value2) {
+        M.v.value2 = null;
+        const en = $('#f_value2en'); if (en) en.checked = false;
+        const s2 = $('#g2sel'); if (s2) s2.hidden = true;
+        document.querySelectorAll('#g2sel [data-gv2]').forEach(b => b.classList.remove('sel'));
+      }
+      return;
+    }
+    const gv2 = e.target.closest('[data-gv2]');
+    if (gv2 && M) {
+      M.v.value2 = +gv2.dataset.gv2;
+      document.querySelectorAll('#g2sel [data-gv2]').forEach(b => b.classList.toggle('sel', b === gv2));
       return;
     }
 

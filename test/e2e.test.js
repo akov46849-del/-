@@ -309,6 +309,61 @@ async function main() {
   t('S6: в каждой ячейке своя оценка',
     chips6.length === 2 && chips6.some(c => c.textContent.startsWith('5')) && chips6.some(c => c.textContent.startsWith('4')));
 
+  /* ---------- точка: свежая не влияет на средний, просроченная становится «2•» ---------- */
+  const ymd = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+  const past2 = ymd(new Date(Date.now() - 2 * 864e5));
+  const today6 = ymd(new Date());
+
+  dom.window.document.querySelector('[data-act="addColumn"]').click();
+  await waitFor(() => dom.window.document.getElementById('f_date'));
+  dom.window.document.getElementById('f_date').value = past2;
+  dom.window.document.querySelector('[data-m="save"]').click();
+  await waitFor(() => dom.window.document.querySelectorAll('.colh').length === 3);
+  dom.window.document.querySelector('.addg').click(); /* единственная пустая ячейка */
+  await waitFor(() => dom.window.document.querySelector('#modal [data-gv="dot"]'));
+  t('S6: в окне оценки есть кнопка «•» (точка)', true);
+  dom.window.document.querySelector('#modal [data-gv="dot"]').click();
+  dom.window.document.querySelector('[data-m="save"]').click();
+  await waitFor(() => Array.from(dom.window.document.querySelectorAll('.chip')).some(c => c.textContent.startsWith('2•')));
+  t('S6: точка старше 2 дней показана как «2•»', true);
+  t('S6: «2•» идёт в средний балл как двойка (3.67)',
+    dom.window.document.querySelector('#content tbody .score').textContent === '3.67');
+
+  dom.window.document.querySelector('[data-act="addColumn"]').click();
+  await waitFor(() => dom.window.document.getElementById('f_date'));
+  dom.window.document.getElementById('f_date').value = today6;
+  dom.window.document.querySelector('[data-m="save"]').click();
+  await waitFor(() => dom.window.document.querySelectorAll('.colh').length === 4);
+  dom.window.document.querySelector('.addg').click(); /* пустая ячейка сегодняшнего столбца */
+  await waitFor(() => dom.window.document.querySelector('#modal [data-gv="dot"]'));
+  dom.window.document.querySelector('#modal [data-gv="dot"]').click();
+  dom.window.document.querySelector('[data-m="save"]').click();
+  await waitFor(() => Array.from(dom.window.document.querySelectorAll('.chip')).some(c => c.textContent.startsWith('•')));
+  t('S6: свежая точка — «•», в средний балл не идёт (3.67)',
+    dom.window.document.querySelector('#content tbody .score').textContent === '3.67');
+
+  /* ---------- двойная оценка ---------- */
+  const chip5 = Array.from(dom.window.document.querySelectorAll('.chip')).find(c => c.textContent.startsWith('5'));
+  if (chip5) chip5.click();
+  await waitFor(() => dom.window.document.getElementById('f_value2en'));
+  t('S6: в окне оценки есть «Двойная оценка»', true);
+  const v2en = dom.window.document.getElementById('f_value2en');
+  v2en.checked = true;
+  v2en.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  await waitFor(() => !dom.window.document.getElementById('g2sel').hidden);
+  dom.window.document.querySelector('#g2sel .v4').click();
+  dom.window.document.querySelector('[data-m="save"]').click();
+  await waitFor(() => Array.from(dom.window.document.querySelectorAll('.chip')).some(c => c.textContent.startsWith('5/4')));
+  t('S6: двойная оценка отображается «5/4»', true);
+  t('S6: двойная оценка идёт в средний двумя баллами (3.75)',
+    dom.window.document.querySelector('#content tbody .score').textContent === '3.75');
+  await waitFor(() => {
+    const d = getDb(dom.window);
+    return d && d.grades.filter(g => g.value === 'dot').length === 2 &&
+      d.grades.some(g => g.value === 5 && g.value2 === 4);
+  });
+  t('S6: точка (dot) и двойная оценка (value2) сохранены в базе', true);
+
   /* ИИ-ученики у учителя */
   t('S6: кнопка ИИ-ученики в журнале учителя', !!dom.window.document.querySelector('[data-act="aiStudents"]'));
   dom.window.document.querySelector('[data-act="aiStudents"]').click();
