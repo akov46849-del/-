@@ -890,6 +890,15 @@
       "typeId": "u_7z27cn1h",
       "date": "2026-12-24",
       "comment": ""
+    },
+    {
+      "id": "u_kgcd7t0i",
+      "studentId": "u_n1h55snb",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_7z27cn1h",
+      "date": "2026-12-24",
+      "comment": ""
     }
   ],
   "settings": {},
