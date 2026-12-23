@@ -149,6 +149,7 @@ async function main() {
   await waitFor(() => dom.window.document.querySelector('.bigcode'));
   const code4 = dom.window.document.querySelector('.bigcode').textContent.trim();
   t('S4: школа создана, выдан 8-значный код', /^[A-Z0-9]{8}$/.test(code4), code4);
+  await waitFor(() => { const d = getDb(dom.window); return d && d.inviteCodes.length === 1; }); /* запись в фоне */
   const db4 = getDb(dom.window);
   t('S4: в базе 1 школа и код директора', db4.schools.length === 1 && db4.inviteCodes.length === 1 && db4.inviteCodes[0].role === 'director');
   t('S4: созданы виды работ по умолчанию', db4.types.length === 7);
@@ -178,6 +179,7 @@ async function main() {
   t('S5: шаг 2 — список предметов', dom.window.document.querySelectorAll('[data-w="sub"]').length === 16);
   dom.window.document.querySelector('[data-w="finish"]').click();
   await waitFor(() => /Ученики/.test(dom.window.document.getElementById('title').textContent));
+  await waitFor(() => { const d = getDb(dom.window); return d && d.classes.length === 1 && d.subjects.length === 16; }); /* запись в фоне */
   let db5b = getDb(dom.window);
   t('S5: класс сохранён в базе', db5b.classes.length === 1 && db5b.classes[0].name === '9 «А»');
   t('S5: предметы сохранены в базе', db5b.subjects.length === 16);
@@ -189,6 +191,7 @@ async function main() {
   dom.window.document.querySelector('[data-m="save"]').click();
   await waitFor(() => /Петров Пётр/.test(dom.window.document.getElementById('content').textContent));
   t('S5: ученик добавлен', true);
+  await waitFor(() => getDb(dom.window).students.length === 1); /* запись в фоне */
   db5b = getDb(dom.window);
   t('S5: ученик привязан к классу', db5b.students.length === 1 && !!db5b.students[0].classId);
 
@@ -216,6 +219,7 @@ async function main() {
   dom.window.document.querySelector('[data-m="save"]').click();
   await waitFor(() => /Сидорова Мария/.test(dom.window.document.getElementById('content').textContent));
   t('S5: учитель создан и привязан к классу', true);
+  await waitFor(() => { const d = getDb(dom.window); return d && d.users.some(u => u.login === 'teacher1'); }); /* запись в фоне */
   db5b = getDb(dom.window);
   t('S5: учитель в базе — роль teacher', db5b.users.some(u => u.role === 'teacher' && u.login === 'teacher1' && u.classes.length === 1));
 
@@ -261,6 +265,8 @@ async function main() {
   dom.window.document.querySelector('[data-m="save"]').click();
   await waitFor(() => dom.window.document.querySelector('.chip'));
   t('S6: оценка 5 поставлена', dom.window.document.querySelector('.chip').textContent.startsWith('5'));
+  t('S6: оценка применена мгновенно — локально, до записи в базу', getDb(dom.window).grades.length === 0);
+  await waitFor(() => getDb(dom.window).grades.length === 1); /* фоновая запись */
   const db6b = getDb(dom.window);
   t('S6: оценка в базе', db6b.grades.length === 1 && db6b.grades[0].studentId === 'st1' && db6b.grades[0].value === 5);
 

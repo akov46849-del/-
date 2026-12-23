@@ -178,7 +178,7 @@
         <button class="btn sm" id="logoutBtn">Выйти</button>
         <a href="index.html">На главную</a>
       </div>
-      <div style="margin-top:10px">База: data/db.json на GitHub</div>
+      <div style="margin-top:10px" id="syncState">База: GitHub</div>
     </div>
   </aside>
   <div class="main">
@@ -395,33 +395,68 @@
     document.body.removeChild(ta);
   }
 
-  /* ================= СОХРАНЕНИЕ ================= */
+  /* ================= СОХРАНЕНИЕ =================
+     Изменения применяются локально мгновенно, интерфейс обновляется сразу,
+     а запись в базу идёт фоном (с повторами при ошибках). */
   let saveTimer = null;
+  let saveFails = 0;
+  let syncIdleT = null;
+
+  function idleSyncText() { return Store.status().mock ? 'База: локальная' : 'База: GitHub'; }
+  function setSync(text, cls) {
+    const el = $('#syncState');
+    if (!el) return;
+    el.textContent = text;
+    el.style.color = cls === 'err' ? '#e3a3a3' : cls === 'ok' ? '#8fd0a8' : '';
+  }
+
   function save() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(flushSave, 400);
+    setSync('Сохранение…');
+    saveTimer = setTimeout(flushSave, 350);
   }
+
   function flushSave() {
-    Store.save(S).catch(e => {
+    Store.save(S).then(() => {
+      saveFails = 0;
+      setSync('Сохранено ✓', 'ok');
+      clearTimeout(syncIdleT);
+      syncIdleT = setTimeout(() => { if (saveFails === 0) setSync(idleSyncText()); }, 4000);
+    }).catch(e => {
       if (e.code === 'NOTOKEN') {
         Store.ensureToken().then(ok => {
-          if (ok) Store.save(S).then(() => toast('Сохранено')).catch(e2 => toast('Ошибка сохранения: ' + (e2.message || '')));
-          else toast('Изменения не сохранены — нет токена доступа');
+          if (ok) { saveTimer = setTimeout(flushSave, 100); }
+          else { setSync('Не сохранено — нет токена', 'err'); toast('Изменения не сохранены — нет токена доступа'); }
         });
-      } else toast('Не сохранено: ' + (e.message || ''));
+        return;
+      }
+      saveFails++;
+      if (saveFails <= 3) {
+        setSync('Ошибка, повторяем (' + saveFails + '/3)…', 'err');
+        if (saveFails === 1) toast('Ошибка сохранения: ' + (e.message || '') + ' — повторяем автоматически');
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(flushSave, 3000 * saveFails);
+      } else {
+        setSync('Не удалось сохранить', 'err');
+        toast('Не удалось сохранить: ' + (e.message || '') + '. Изменения остались в браузере — не перезагружайте страницу.');
+      }
     });
   }
+
   function snapshot() { return JSON.stringify(S); }
-  async function commit(apply) {
-    const ok = await Store.ensureToken();
-    if (!ok) return 'Подключите токен доступа к базе, чтобы сохранять изменения';
-    const snap = snapshot();
-    try { apply(); await Store.save(S); return null; }
-    catch (e) {
-      try { S = JSON.parse(snap); } catch (_) {}
-      render();
-      return 'Не удалось сохранить: ' + (e && e.message || e);
-    }
+
+  /* Мгновенное применение локально, запись в базу — в фоне */
+  function commit(apply) {
+    return Store.ensureToken().then(ok => {
+      if (!ok) return 'Подключите токен доступа к базе, чтобы сохранять изменения';
+      const snap = snapshot();
+      try { apply(); } catch (e) {
+        try { S = JSON.parse(snap); } catch (_) {}
+        return 'Ошибка: ' + (e && e.message || e);
+      }
+      save();
+      return null;
+    });
   }
   function doCommit(apply, msg) {
     return commit(apply).then(r => {
@@ -1463,7 +1498,14 @@
             !Array.isArray(d.students) || !Array.isArray(d.subjects) || !Array.isArray(d.types) ||
             !Array.isArray(d.grades) || !Array.isArray(d.inviteCodes)) throw 0;
         if (!confirm('Текущие данные будут заменены данными из файла. Продолжить?')) return;
-        doCommit(() => { S = d; }, 'Данные импортированы').then(ok => { if (ok) location.reload(); });
+        /* импорт — единственное место, где ждём записи в базу (дальше перезагрузка) */
+        Store.ensureToken().then(ok => {
+          if (!ok) { alert('Подключите токен доступа, чтобы импортировать данные'); return; }
+          S = d;
+          setSync('Сохранение…');
+          return Store.save(S).then(() => { toast('Данные импортированы'); location.reload(); })
+            .catch(e => { setSync('Импорт не сохранён', 'err'); alert('Не удалось сохранить импорт: ' + (e.message || e)); });
+        });
       } catch { alert('Не удалось прочитать файл: неверный формат'); }
     };
     r.readAsText(f); e.target.value = '';
@@ -1472,6 +1514,7 @@
   /* ================= СТАРТ ================= */
   $('#whoami').textContent = (me.name || me.login) + ' · ' + (ROLE_LABEL[role] || role);
   $('#logoutBtn').addEventListener('click', () => { Auth.logout(); location.href = 'login.html'; });
+  setSync(idleSyncText());
 
   render();
   $('#boot').style.display = 'none';
