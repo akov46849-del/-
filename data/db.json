@@ -1,12 +1,1206 @@
 {
   "version": 2,
-  "users": [],
-  "schools": [],
-  "inviteCodes": [],
-  "classes": [],
-  "subjects": [],
-  "students": [],
-  "types": [],
-  "grades": [],
-  "settings": {}
+  "users": [
+    {
+      "id": "u_vdee9rnw",
+      "login": "учитель1",
+      "name": "Иван Иванович",
+      "role": "director",
+      "schoolId": "u_58c3uwtb",
+      "classes": [],
+      "created": "2026-12-23T15:37:27.183Z",
+      "salt": "114974247a5c0fb3",
+      "pass": "sha256:5668b53ba3808876488451a8a203029a03a7577e38146e1f6e81533c3d6301c8"
+    },
+    {
+      "id": "u_sfy262cd",
+      "login": "училка1",
+      "name": "Иванов Иван",
+      "role": "teacher",
+      "schoolId": "u_58c3uwtb",
+      "classes": [
+        "u_6o0owexk"
+      ],
+      "created": "2026-12-23T15:46:37.942Z",
+      "salt": "6d1e5465bf755a07",
+      "pass": "sha256:6b801597a34856889e350795d6a89e15a7544e3e7a0bc98bfbb86589bba72ef5"
+    }
+  ],
+  "schools": [
+    {
+      "id": "u_58c3uwtb",
+      "name": "Школа #1",
+      "year": "2026/2027",
+      "weighted": true,
+      "created": "2026-12-23T15:30:29.022Z"
+    }
+  ],
+  "inviteCodes": [
+    {
+      "code": "3QFP7Q6G",
+      "role": "director",
+      "schoolId": "u_58c3uwtb",
+      "classIds": [],
+      "createdBy": "admin",
+      "created": "2026-12-23T15:30:29.022Z",
+      "used": true,
+      "usedBy": "u_vdee9rnw",
+      "usedAt": "2026-12-23T15:37:27.183Z"
+    }
+  ],
+  "classes": [
+    {
+      "id": "u_6o0owexk",
+      "schoolId": "u_58c3uwtb",
+      "number": 5,
+      "letter": "А",
+      "name": "5 «А»"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "u_kxa7hwr3",
+      "schoolId": "u_58c3uwtb",
+      "name": "Математика"
+    },
+    {
+      "id": "u_64alf0n0",
+      "schoolId": "u_58c3uwtb",
+      "name": "Русский язык"
+    },
+    {
+      "id": "u_kwpgqnct",
+      "schoolId": "u_58c3uwtb",
+      "name": "Литература"
+    },
+    {
+      "id": "u_ftn84d3j",
+      "schoolId": "u_58c3uwtb",
+      "name": "Физика"
+    },
+    {
+      "id": "u_jf273u8q",
+      "schoolId": "u_58c3uwtb",
+      "name": "Химия"
+    },
+    {
+      "id": "u_qxwoj3qz",
+      "schoolId": "u_58c3uwtb",
+      "name": "Биология"
+    },
+    {
+      "id": "u_u2zqiynr",
+      "schoolId": "u_58c3uwtb",
+      "name": "История"
+    },
+    {
+      "id": "u_6twkghmn",
+      "schoolId": "u_58c3uwtb",
+      "name": "Обществознание"
+    },
+    {
+      "id": "u_saft3spb",
+      "schoolId": "u_58c3uwtb",
+      "name": "География"
+    },
+    {
+      "id": "u_154r8zbf",
+      "schoolId": "u_58c3uwtb",
+      "name": "Английский язык"
+    },
+    {
+      "id": "u_4ikbun8d",
+      "schoolId": "u_58c3uwtb",
+      "name": "Информатика"
+    },
+    {
+      "id": "u_7slmlkz4",
+      "schoolId": "u_58c3uwtb",
+      "name": "Физическая культура"
+    },
+    {
+      "id": "u_gwvoy6tj",
+      "schoolId": "u_58c3uwtb",
+      "name": "Музыка"
+    },
+    {
+      "id": "u_2k8cm9c5",
+      "schoolId": "u_58c3uwtb",
+      "name": "Изобразительное искусство"
+    },
+    {
+      "id": "u_ovpuwfde",
+      "schoolId": "u_58c3uwtb",
+      "name": "Технология"
+    },
+    {
+      "id": "u_mi4kqwya",
+      "schoolId": "u_58c3uwtb",
+      "name": "ОБЖ"
+    }
+  ],
+  "students": [
+    {
+      "id": "u_k95hsa7q",
+      "classId": "u_6o0owexk",
+      "name": "Уварова Глафира"
+    },
+    {
+      "id": "u_0k7a5uzf",
+      "classId": "u_6o0owexk",
+      "name": "Павлова Агата"
+    },
+    {
+      "id": "u_n1h55snb",
+      "classId": "u_6o0owexk",
+      "name": "Юдина Регина"
+    },
+    {
+      "id": "u_7ny3t8qg",
+      "classId": "u_6o0owexk",
+      "name": "Петров Михаил"
+    },
+    {
+      "id": "u_2d3viexa",
+      "classId": "u_6o0owexk",
+      "name": "Харитонова Виктория"
+    },
+    {
+      "id": "u_7ql0bipv",
+      "classId": "u_6o0owexk",
+      "name": "Зайцева Елена"
+    },
+    {
+      "id": "u_fw1vi2x8",
+      "classId": "u_6o0owexk",
+      "name": "Абрамова Милана"
+    },
+    {
+      "id": "u_p9nl29j4",
+      "classId": "u_6o0owexk",
+      "name": "Козлова Элина"
+    },
+    {
+      "id": "u_q24m607k",
+      "classId": "u_6o0owexk",
+      "name": "Андреева Валерия"
+    },
+    {
+      "id": "u_zw0ifyab",
+      "classId": "u_6o0owexk",
+      "name": "Андреев Владимир"
+    }
+  ],
+  "types": [
+    {
+      "id": "u_7z27cn1h",
+      "schoolId": "u_58c3uwtb",
+      "name": "Контрольная работа",
+      "short": "КР",
+      "weight": 6
+    },
+    {
+      "id": "u_9fa6gtq6",
+      "schoolId": "u_58c3uwtb",
+      "name": "Проект",
+      "short": "Пр",
+      "weight": 4
+    },
+    {
+      "id": "u_rufj6p25",
+      "schoolId": "u_58c3uwtb",
+      "name": "Самостоятельная работа",
+      "short": "СР",
+      "weight": 3.5
+    },
+    {
+      "id": "u_vcwkgzie",
+      "schoolId": "u_58c3uwtb",
+      "name": "Лабораторная работа",
+      "short": "ЛР",
+      "weight": 2
+    },
+    {
+      "id": "u_kw2bx39u",
+      "schoolId": "u_58c3uwtb",
+      "name": "Тест",
+      "short": "Т",
+      "weight": 2.5
+    },
+    {
+      "id": "u_b3n3hpuz",
+      "schoolId": "u_58c3uwtb",
+      "name": "Домашняя работа",
+      "short": "ДР",
+      "weight": 1
+    },
+    {
+      "id": "u_bules09u",
+      "schoolId": "u_58c3uwtb",
+      "name": "Ответ на уроке",
+      "short": "О",
+      "weight": 1
+    }
+  ],
+  "grades": [
+    {
+      "id": "u_reatzqss",
+      "studentId": "u_k95hsa7q",
+      "subjectId": "u_6twkghmn",
+      "value": 5,
+      "typeId": "u_bules09u",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_qx4zddw9",
+      "studentId": "u_0k7a5uzf",
+      "subjectId": "u_6twkghmn",
+      "value": 5,
+      "typeId": "u_bules09u",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_ithg703k",
+      "studentId": "u_n1h55snb",
+      "subjectId": "u_6twkghmn",
+      "value": 5,
+      "typeId": "u_bules09u",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_1q2f6y63",
+      "studentId": "u_7ny3t8qg",
+      "subjectId": "u_6twkghmn",
+      "value": 4,
+      "typeId": "u_bules09u",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_5ssprm5v",
+      "studentId": "u_2d3viexa",
+      "subjectId": "u_6twkghmn",
+      "value": 5,
+      "typeId": "u_bules09u",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_vqg9o94a",
+      "studentId": "u_7ql0bipv",
+      "subjectId": "u_6twkghmn",
+      "value": 3,
+      "typeId": "u_bules09u",
+      "date": "2026-12-23",
+      "comment": "баловался на уроке , кидал мусор"
+    },
+    {
+      "id": "u_iqwzbv07",
+      "studentId": "u_fw1vi2x8",
+      "subjectId": "u_6twkghmn",
+      "value": 5,
+      "typeId": "u_bules09u",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_zhky5uxn",
+      "studentId": "u_p9nl29j4",
+      "subjectId": "u_6twkghmn",
+      "value": 5,
+      "typeId": "u_bules09u",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_i44pt2zi",
+      "studentId": "u_q24m607k",
+      "subjectId": "u_6twkghmn",
+      "value": 5,
+      "typeId": "u_bules09u",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_32a4qccu",
+      "studentId": "u_zw0ifyab",
+      "subjectId": "u_6twkghmn",
+      "value": 5,
+      "typeId": "u_bules09u",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_03blvbns",
+      "studentId": "u_k95hsa7q",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_tscahxqe",
+      "studentId": "u_0k7a5uzf",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_vosz0480",
+      "studentId": "u_n1h55snb",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_6bjuh19x",
+      "studentId": "u_2d3viexa",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_2qefkvn4",
+      "studentId": "u_q24m607k",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_m2h1sdp6",
+      "studentId": "u_zw0ifyab",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_bm08i9p1",
+      "studentId": "u_fw1vi2x8",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_4kuajut1",
+      "studentId": "u_7ny3t8qg",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": "не сделано дз"
+    },
+    {
+      "id": "u_28ae3dc9",
+      "studentId": "u_7ql0bipv",
+      "subjectId": "u_64alf0n0",
+      "value": 4,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_tiytsb7h",
+      "studentId": "u_p9nl29j4",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": "не сделано дз"
+    },
+    {
+      "id": "u_x30nknhp",
+      "studentId": "u_7ny3t8qg",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_lwcvieil",
+      "studentId": "u_fw1vi2x8",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_r6uejaw7",
+      "studentId": "u_k95hsa7q",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_y0nedaqx",
+      "studentId": "u_n1h55snb",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_lg2vtxmh",
+      "studentId": "u_2d3viexa",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_0k1o0q4r",
+      "studentId": "u_7ql0bipv",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_36iqucyb",
+      "studentId": "u_p9nl29j4",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_jwc7apgx",
+      "studentId": "u_q24m607k",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_miflb6l4",
+      "studentId": "u_zw0ifyab",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_25yktqjt",
+      "studentId": "u_0k7a5uzf",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_niba4cpr",
+      "studentId": "u_k95hsa7q",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_bules09u",
+      "date": "2026-12-23",
+      "comment": "Не может ответить не на какой вопрос"
+    },
+    {
+      "id": "u_2ipgucjd",
+      "studentId": "u_0k7a5uzf",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_a2pnrx4r",
+      "studentId": "u_n1h55snb",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_g0q4dw5u",
+      "studentId": "u_2d3viexa",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_3lwgagk8",
+      "studentId": "u_p9nl29j4",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_re3wr11f",
+      "studentId": "u_zw0ifyab",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_49f5wzq6",
+      "studentId": "u_q24m607k",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_hsz092cc",
+      "studentId": "u_7ny3t8qg",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_3es2vo9h",
+      "studentId": "u_7ql0bipv",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_7ygg3wer",
+      "studentId": "u_fw1vi2x8",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_1kgs66eq",
+      "studentId": "u_k95hsa7q",
+      "subjectId": "u_kxa7hwr3",
+      "value": 4,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_9yec1tkg",
+      "studentId": "u_k95hsa7q",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_30un4ole",
+      "studentId": "u_0k7a5uzf",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_5oerbb00",
+      "studentId": "u_n1h55snb",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_7t2199gg",
+      "studentId": "u_7ny3t8qg",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_p4i9uqu9",
+      "studentId": "u_2d3viexa",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_or1sq9ls",
+      "studentId": "u_7ql0bipv",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_k73pj1xe",
+      "studentId": "u_fw1vi2x8",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_l7umzd5z",
+      "studentId": "u_p9nl29j4",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_ivsqw0pw",
+      "studentId": "u_q24m607k",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_4fz84qse",
+      "studentId": "u_zw0ifyab",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_vo4o0m3b",
+      "studentId": "u_k95hsa7q",
+      "subjectId": "u_kxa7hwr3",
+      "value": 4,
+      "typeId": "u_rufj6p25",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_cutllgnn",
+      "studentId": "u_0k7a5uzf",
+      "subjectId": "u_kxa7hwr3",
+      "value": 3,
+      "typeId": "u_rufj6p25",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_r4kmagjt",
+      "studentId": "u_n1h55snb",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_rufj6p25",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_0wz0e5nk",
+      "studentId": "u_7ny3t8qg",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_rufj6p25",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_aqp4x1p7",
+      "studentId": "u_2d3viexa",
+      "subjectId": "u_kxa7hwr3",
+      "value": 4,
+      "typeId": "u_rufj6p25",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_y1ckfjhf",
+      "studentId": "u_7ql0bipv",
+      "subjectId": "u_kxa7hwr3",
+      "value": 3,
+      "typeId": "u_rufj6p25",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_eme2yiuq",
+      "studentId": "u_fw1vi2x8",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_rufj6p25",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_xtxsmmk9",
+      "studentId": "u_p9nl29j4",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_rufj6p25",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_zymnq3xq",
+      "studentId": "u_q24m607k",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_rufj6p25",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_e7y0i6hr",
+      "studentId": "u_zw0ifyab",
+      "subjectId": "u_kxa7hwr3",
+      "value": 4,
+      "typeId": "u_rufj6p25",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_q17bpxnm",
+      "studentId": "u_fw1vi2x8",
+      "subjectId": "u_kxa7hwr3",
+      "value": 4,
+      "typeId": "u_bules09u",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_3s2mo7tm",
+      "studentId": "u_p9nl29j4",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_bules09u",
+      "date": "2026-12-24",
+      "comment": "ответ на уроке"
+    },
+    {
+      "id": "u_fbfzb0i7",
+      "studentId": "u_q24m607k",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_bules09u",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_648494j5",
+      "studentId": "u_0k7a5uzf",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_bules09u",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_w8yxf4s9",
+      "studentId": "u_7ny3t8qg",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_bules09u",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_y0djwycm",
+      "studentId": "u_k95hsa7q",
+      "subjectId": "u_kxa7hwr3",
+      "value": 3,
+      "typeId": "u_bules09u",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_1487jopl",
+      "studentId": "u_7ql0bipv",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_bules09u",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_1erco1t4",
+      "studentId": "u_n1h55snb",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_bules09u",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_u28eboyq",
+      "studentId": "u_k95hsa7q",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_7z27cn1h",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_4ehz462o",
+      "studentId": "u_0k7a5uzf",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_7z27cn1h",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_kgcd7t0i",
+      "studentId": "u_n1h55snb",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_7z27cn1h",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_ijwr2mwj",
+      "studentId": "u_7ny3t8qg",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_7z27cn1h",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_vlc4g6gd",
+      "studentId": "u_2d3viexa",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_7z27cn1h",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_0f6yd843",
+      "studentId": "u_7ql0bipv",
+      "subjectId": "u_kxa7hwr3",
+      "value": 4,
+      "typeId": "u_7z27cn1h",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_9vfn7011",
+      "studentId": "u_fw1vi2x8",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_7z27cn1h",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_k8123why",
+      "studentId": "u_p9nl29j4",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_7z27cn1h",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_frp4aqai",
+      "studentId": "u_q24m607k",
+      "subjectId": "u_kxa7hwr3",
+      "value": 5,
+      "typeId": "u_7z27cn1h",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_8nptk8ff",
+      "studentId": "u_zw0ifyab",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_7z27cn1h",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_91axcv2f",
+      "studentId": "u_k95hsa7q",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_vcwkgzie",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_kgnqezwa",
+      "studentId": "u_0k7a5uzf",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_vcwkgzie",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_27uqm67c",
+      "studentId": "u_n1h55snb",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_vcwkgzie",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_liuy9z7t",
+      "studentId": "u_7ny3t8qg",
+      "subjectId": "u_64alf0n0",
+      "value": 4,
+      "typeId": "u_vcwkgzie",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_0w82jx2r",
+      "studentId": "u_2d3viexa",
+      "subjectId": "u_64alf0n0",
+      "value": 3,
+      "typeId": "u_vcwkgzie",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_66qdul1k",
+      "studentId": "u_7ql0bipv",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_vcwkgzie",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_e8php2ps",
+      "studentId": "u_fw1vi2x8",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_vcwkgzie",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_lf6uzlrf",
+      "studentId": "u_p9nl29j4",
+      "subjectId": "u_64alf0n0",
+      "value": 4,
+      "typeId": "u_vcwkgzie",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_haeuf12y",
+      "studentId": "u_q24m607k",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_vcwkgzie",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_adgrusra",
+      "studentId": "u_zw0ifyab",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_vcwkgzie",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_4k6xgcfh",
+      "studentId": "u_n1h55snb",
+      "subjectId": "u_64alf0n0",
+      "value": 4,
+      "typeId": "u_9fa6gtq6",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_uuxqgu2q",
+      "studentId": "u_7ny3t8qg",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_9fa6gtq6",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_hfuc9i0u",
+      "studentId": "u_7ql0bipv",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_9fa6gtq6",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_sjjine0k",
+      "studentId": "u_fw1vi2x8",
+      "subjectId": "u_64alf0n0",
+      "value": 3,
+      "typeId": "u_9fa6gtq6",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_q9m5m6hs",
+      "studentId": "u_zw0ifyab",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_9fa6gtq6",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_91sy9n21",
+      "studentId": "u_k95hsa7q",
+      "subjectId": "u_64alf0n0",
+      "value": 3,
+      "typeId": "u_9fa6gtq6",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_lns7xqyl",
+      "studentId": "u_0k7a5uzf",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_9fa6gtq6",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_73mifbgv",
+      "studentId": "u_2d3viexa",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_9fa6gtq6",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_4c0j37d4",
+      "studentId": "u_p9nl29j4",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_9fa6gtq6",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_axwfgttl",
+      "studentId": "u_q24m607k",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_9fa6gtq6",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_d5xj8qi2",
+      "studentId": "u_k95hsa7q",
+      "subjectId": "u_gwvoy6tj",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-24",
+      "comment": ""
+    }
+  ],
+  "settings": {},
+  "columns": [
+    {
+      "id": "u_spr1c25e",
+      "classId": "u_6o0owexk",
+      "subjectId": "u_kxa7hwr3",
+      "date": "2026-12-23",
+      "typeId": "u_b3n3hpuz"
+    },
+    {
+      "id": "u_ykqmma0u",
+      "classId": "u_6o0owexk",
+      "subjectId": "u_kxa7hwr3",
+      "date": "2026-12-24",
+      "typeId": "u_b3n3hpuz"
+    },
+    {
+      "id": "u_k04s87n8",
+      "classId": "u_6o0owexk",
+      "subjectId": "u_kxa7hwr3",
+      "date": "2026-12-24",
+      "typeId": "u_rufj6p25"
+    },
+    {
+      "id": "u_ynl2ymss",
+      "classId": "u_6o0owexk",
+      "subjectId": "u_kxa7hwr3",
+      "date": "2026-12-24",
+      "typeId": "u_bules09u"
+    },
+    {
+      "id": "u_9qgfkqvo",
+      "classId": "u_6o0owexk",
+      "subjectId": "u_kxa7hwr3",
+      "date": "2026-12-24",
+      "typeId": "u_7z27cn1h"
+    },
+    {
+      "id": "u_xyaa3jrb",
+      "classId": "u_6o0owexk",
+      "subjectId": "u_64alf0n0",
+      "date": "2026-12-24",
+      "typeId": "u_vcwkgzie"
+    },
+    {
+      "id": "u_nutatlx6",
+      "classId": "u_6o0owexk",
+      "subjectId": "u_64alf0n0",
+      "date": "2026-12-24",
+      "typeId": "u_9fa6gtq6"
+    },
+    {
+      "id": "u_da530cj5",
+      "classId": "u_6o0owexk",
+      "subjectId": "u_gwvoy6tj",
+      "date": "2026-12-24",
+      "typeId": "u_b3n3hpuz"
+    }
+  ]
 }
