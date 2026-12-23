@@ -674,6 +674,24 @@
       "typeId": "u_b3n3hpuz",
       "date": "2026-12-24",
       "comment": ""
+    },
+    {
+      "id": "u_k73pj1xe",
+      "studentId": "u_fw1vi2x8",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_l7umzd5z",
+      "studentId": "u_p9nl29j4",
+      "subjectId": "u_kxa7hwr3",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-24",
+      "comment": ""
     }
   ],
   "settings": {},
