@@ -523,5 +523,14 @@
       "comment": ""
     }
   ],
-  "settings": {}
+  "settings": {},
+  "columns": [
+    {
+      "id": "u_spr1c25e",
+      "classId": "u_6o0owexk",
+      "subjectId": "u_kxa7hwr3",
+      "date": "2026-12-23",
+      "typeId": "u_b3n3hpuz"
+    }
+  ]
 }
