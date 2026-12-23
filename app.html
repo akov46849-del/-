@@ -160,7 +160,7 @@
     body{background:#fff}
   }
 </style>
-<script src="js/store.js?v=2"></script>
+<script src="js/store.js?v=3"></script>
 <script src="js/auth.js?v=2"></script>
 <script>if (!Auth.session()) location.replace('login.html');</script>
 </head>
@@ -919,7 +919,7 @@
           : `<button class="btn primary" data-act="connectToken">Подключить токен</button>`}
         ${st.mock ? `<label class="tf">Репозиторий (owner/repo)<span class="row" style="gap:6px"><input type="text" id="repoOv" placeholder="owner/repo" value="${esc(st.repo || '')}"><button class="btn" data-act="applyRepo">Применить</button></span></label>` : ''}
       </div>
-      <div class="note">Токен нужен для записи базы: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Contents: Read and write (только этот репозиторий). Токен хранится только в этом браузере.</div>
+      <div class="note">Токен нужен для записи базы. Создайте его: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">github.com/settings/personal-access-tokens/new</a> — Repository access: <b>Only select repositories</b> → этот репозиторий; Permissions → Repository permissions → <b>Contents: Read and write</b>; затем вставьте токен в поле выше. Токен хранится только в этом браузере и в чат передавать его не нужно.</div>
     </div></div>`;
   }
 
