@@ -126,7 +126,58 @@
       "name": "ОБЖ"
     }
   ],
-  "students": [],
+  "students": [
+    {
+      "id": "u_k95hsa7q",
+      "classId": "u_6o0owexk",
+      "name": "Уварова Глафира"
+    },
+    {
+      "id": "u_0k7a5uzf",
+      "classId": "u_6o0owexk",
+      "name": "Павлова Агата"
+    },
+    {
+      "id": "u_n1h55snb",
+      "classId": "u_6o0owexk",
+      "name": "Юдина Регина"
+    },
+    {
+      "id": "u_7ny3t8qg",
+      "classId": "u_6o0owexk",
+      "name": "Петров Михаил"
+    },
+    {
+      "id": "u_2d3viexa",
+      "classId": "u_6o0owexk",
+      "name": "Харитонова Виктория"
+    },
+    {
+      "id": "u_7ql0bipv",
+      "classId": "u_6o0owexk",
+      "name": "Зайцева Елена"
+    },
+    {
+      "id": "u_fw1vi2x8",
+      "classId": "u_6o0owexk",
+      "name": "Абрамова Милана"
+    },
+    {
+      "id": "u_p9nl29j4",
+      "classId": "u_6o0owexk",
+      "name": "Козлова Элина"
+    },
+    {
+      "id": "u_q24m607k",
+      "classId": "u_6o0owexk",
+      "name": "Андреева Валерия"
+    },
+    {
+      "id": "u_zw0ifyab",
+      "classId": "u_6o0owexk",
+      "name": "Андреев Владимир"
+    }
+  ],
   "types": [
     {
       "id": "u_7z27cn1h",
