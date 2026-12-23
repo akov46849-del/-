@@ -1,12 +1,80 @@
 {
   "version": 2,
   "users": [],
-  "schools": [],
-  "inviteCodes": [],
+  "schools": [
+    {
+      "id": "u_58c3uwtb",
+      "name": "Школа #1",
+      "year": "2026/2027",
+      "weighted": true,
+      "created": "2026-12-23T15:30:29.022Z"
+    }
+  ],
+  "inviteCodes": [
+    {
+      "code": "3QFP7Q6G",
+      "role": "director",
+      "schoolId": "u_58c3uwtb",
+      "classIds": [],
+      "createdBy": "admin",
+      "created": "2026-12-23T15:30:29.022Z",
+      "used": false
+    }
+  ],
   "classes": [],
   "subjects": [],
   "students": [],
-  "types": [],
+  "types": [
+    {
+      "id": "u_7z27cn1h",
+      "schoolId": "u_58c3uwtb",
+      "name": "Контрольная работа",
+      "short": "КР",
+      "weight": 3
+    },
+    {
+      "id": "u_9fa6gtq6",
+      "schoolId": "u_58c3uwtb",
+      "name": "Проект",
+      "short": "Пр",
+      "weight": 3
+    },
+    {
+      "id": "u_rufj6p25",
+      "schoolId": "u_58c3uwtb",
+      "name": "Самостоятельная работа",
+      "short": "СР",
+      "weight": 2
+    },
+    {
+      "id": "u_vcwkgzie",
+      "schoolId": "u_58c3uwtb",
+      "name": "Лабораторная работа",
+      "short": "ЛР",
+      "weight": 2
+    },
+    {
+      "id": "u_kw2bx39u",
+      "schoolId": "u_58c3uwtb",
+      "name": "Тест",
+      "short": "Т",
+      "weight": 2
+    },
+    {
+      "id": "u_b3n3hpuz",
+      "schoolId": "u_58c3uwtb",
+      "name": "Домашняя работа",
+      "short": "ДР",
+      "weight": 1
+    },
+    {
+      "id": "u_bules09u",
+      "schoolId": "u_58c3uwtb",
+      "name": "Ответ на уроке",
+      "short": "О",
+      "weight": 1
+    }
+  ],
   "grades": [],
   "settings": {}
 }
