@@ -458,6 +458,24 @@
       "typeId": "u_b3n3hpuz",
       "date": "2026-12-23",
       "comment": ""
+    },
+    {
+      "id": "u_y0nedaqx",
+      "studentId": "u_n1h55snb",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
+    },
+    {
+      "id": "u_lg2vtxmh",
+      "studentId": "u_2d3viexa",
+      "subjectId": "u_64alf0n0",
+      "value": 2,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
     }
   ],
   "settings": {}
