@@ -364,6 +364,29 @@ async function main() {
   });
   t('S6: точка (dot) и двойная оценка (value2) сохранены в базе', true);
 
+  /* ---------- удаление столбцов ---------- */
+  dom.window.document.querySelector('[data-act="addColumn"]').click();
+  await waitFor(() => dom.window.document.getElementById('f_date'));
+  dom.window.document.getElementById('f_date').value = '2027-03-01';
+  dom.window.document.querySelector('[data-m="save"]').click();
+  await waitFor(() => dom.window.document.querySelectorAll('.colh').length === 5);
+  t('S6: добавлен пустой столбец для удаления', true);
+  const xEmpty = Array.from(dom.window.document.querySelectorAll('.colx')).find(b => b.dataset.date === '2027-03-01');
+  if (xEmpty) xEmpty.click();
+  await waitFor(() => dom.window.document.querySelectorAll('.colh').length === 4);
+  t('S6: пустой столбец удаляется', true);
+
+  const xPast = Array.from(dom.window.document.querySelectorAll('.colx')).find(b => b.dataset.date === past2);
+  if (xPast) xPast.click();
+  await waitFor(() => dom.window.document.querySelectorAll('.colh').length === 3);
+  t('S6: столбец с оценкой удаляется (с подтверждением)',
+    !Array.from(dom.window.document.querySelectorAll('.chip')).some(c => c.textContent.startsWith('2•')));
+  await waitFor(() => {
+    const d = getDb(dom.window);
+    return d && d.grades.every(g => g.date !== past2);
+  });
+  t('S6: оценки удалённого столбца убраны из базы', true);
+
   /* ИИ-ученики у учителя */
   t('S6: кнопка ИИ-ученики в журнале учителя', !!dom.window.document.querySelector('[data-act="aiStudents"]'));
   dom.window.document.querySelector('[data-act="aiStudents"]').click();
