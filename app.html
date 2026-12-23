@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Электронный журнал</title>
+<style>
+  :root{
+    --bg:#f1f3f6; --panel:#fff; --ink:#1b2330; --muted:#667085; --line:#d5dae1; --line2:#e8ebf0;
+    --nav:#161d29; --nav-h:#212b3a; --nav-text:#aab4c3;
+    --accent:#1d3f6e; --accent-h:#15305a; --danger:#8f2a2a;
+    --r5-bg:#e3eee7; --r5:#1f6a3b; --r5-b:#b7d3c1;
+    --r4-bg:#eaf0dc; --r4:#4b6a1a; --r4-b:#ccdab0;
+    --r3-bg:#faefd6; --r3:#85570a; --r3-b:#e8d19a;
+    --r2-bg:#f6e0e0; --r2:#9b1c1c; --r2-b:#e2b3b3;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-size:14px;color:var(--ink);background:var(--bg)}
+  button,input,select,textarea{font:inherit;color:inherit}
+
+  .app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+  .side{background:var(--nav);color:var(--nav-text);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;overflow-y:auto}
+  .brand{padding:22px 20px 18px;border-bottom:1px solid #263142}
+  .brand b{display:block;color:#fff;font-size:16px;font-weight:600;letter-spacing:.02em}
+  .brand span{font-size:12px;color:#7f8b9d}
+  .grp{padding:18px 20px 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#6c7889}
+  .nav a{display:block;padding:9px 20px;color:var(--nav-text);text-decoration:none;cursor:pointer;border-left:3px solid transparent;font-size:14px}
+  .nav a:hover{background:var(--nav-h);color:#fff}
+  .nav a.active{background:var(--nav-h);color:#fff;border-left-color:#8fb0dc}
+  .side .foot{margin-top:auto;padding:16px 20px;font-size:11px;color:#667286;border-top:1px solid #263142}
+  .side .foot .who{color:#aab4c3;font-weight:600}
+  .side .foot .row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .side .foot a{color:#7f8b9d;text-decoration:none}
+  .side .foot a:hover{color:#aab4c3}
+
+  .main{min-width:0;display:flex;flex-direction:column}
+  .top{background:var(--panel);border-bottom:1px solid var(--line);padding:14px 28px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:62px}
+  .top .crumb{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .top h1{margin:0;font-size:20px;font-weight:600}
+  .top .sp{flex:1}
+  .mode{font-size:11px;text-transform:uppercase;letter-spacing:.08em;border:1px solid var(--accent);color:var(--accent);padding:3px 8px;border-radius:3px}
+  .content{padding:24px 28px 40px;max-width:1360px;width:100%}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;margin-bottom:18px}
+  .panel>h2{margin:0;padding:12px 16px;font-size:14px;font-weight:600;border-bottom:1px solid var(--line);background:#f8f9fb;display:flex;align-items:center;gap:10px}
+  .panel>h2 .sp{flex:1}
+  .panel .pad{padding:16px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;padding:14px 16px}
+  .toolbar .sp{flex:1}
+  .tf{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+
+  input[type=text],input[type=search],input[type=number],input[type=date],select,textarea{
+    padding:7px 10px;border:1px solid var(--line);border-radius:3px;background:#fff;min-width:150px;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(29,63,110,.15)}
+  .btn{padding:7px 14px;border:1px solid var(--line);background:#fff;border-radius:3px;cursor:pointer;font-size:13px;white-space:nowrap}
+  .btn:hover{background:#f3f5f8;border-color:#bfc6d0}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:var(--accent-h)}
+  .btn.danger{color:var(--danger);border-color:#dfbcbc}
+  .btn.danger:hover{background:#fbf1f1}
+  .btn.sm{padding:4px 10px;font-size:12px}
+
+  .tw{overflow-x:auto}
+  table.tbl{width:100%;border-collapse:collapse}
+  .tbl th{background:#f8f9fb;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+  .tbl td{padding:9px 14px;border-bottom:1px solid var(--line2);vertical-align:middle}
+  .tbl tbody tr:hover{background:#fafbfd}
+  .tbl tfoot td{background:#f8f9fb;font-weight:600;border-top:1px solid var(--line);border-bottom:0}
+  .tbl .c{text-align:center}
+  .tbl .num{width:44px;color:var(--muted)}
+  .tbl .nm{font-weight:500;white-space:nowrap}
+  .tbl .act{text-align:right;white-space:nowrap;width:1%}
+  .tbl .act .btn{margin-left:4px}
+  .muted{color:var(--muted)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-width:220px}
+  .chip{display:inline-flex;align-items:baseline;justify-content:center;gap:1px;min-width:30px;height:28px;padding:0 6px;line-height:26px;border:1px solid;border-radius:3px;font-weight:700;font-size:14px}
+  .chip sub{font-size:9px;font-weight:600;opacity:.75;margin-left:1px}
+  .chip.ed{cursor:pointer}
+  .chip.ed:hover{filter:brightness(.95);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .v5{background:var(--r5-bg);color:var(--r5);border-color:var(--r5-b)}
+  .v4{background:var(--r4-bg);color:var(--r4);border-color:var(--r4-b)}
+  .v3{background:var(--r3-bg);color:var(--r3);border-color:var(--r3-b)}
+  .v2{background:var(--r2-bg);color:var(--r2);border-color:var(--r2-b)}
+  .addg{width:28px;height:28px;border:1px dashed #aab2bf;background:#fff;color:#7b8594;border-radius:3px;cursor:pointer;font-size:16px;line-height:1}
+  .addg:hover{border-color:var(--accent);color:var(--accent);background:#f2f6fb}
+
+  .score{display:inline-block;min-width:52px;text-align:center;padding:3px 8px;border-radius:3px;font-weight:600;border:1px solid}
+  .s5{background:var(--r5-bg);color:var(--r5);border-color:var(--r5-b)}
+  .s4{background:var(--r4-bg);color:var(--r4);border-color:var(--r4-b)}
+  .s3{background:var(--r3-bg);color:var(--r3);border-color:var(--r3-b)}
+  .s2{background:var(--r2-bg);color:var(--r2);border-color:var(--r2-b)}
+  .s0{background:#f1f2f4;color:#8a929e;border-color:var(--line)}
+
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+  .metric{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px 16px;border-top:3px solid var(--accent)}
+  .metric span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+  .metric b{display:block;font-size:26px;font-weight:600;margin-top:4px}
+  .metric small{color:var(--muted);font-size:12px}
+
+  .empty{padding:36px;text-align:center;color:var(--muted)}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+  .kv .tf input{width:100%}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5}
+  .chk{display:flex;gap:8px;align-items:center;cursor:pointer}
+
+  /* modal */
+  #modal{position:fixed;inset:0;background:rgba(15,21,32,.55);display:none;align-items:flex-start;justify-content:center;padding:60px 16px;z-index:50;overflow-y:auto}
+  #modal.show{display:flex}
+  .dlg{background:#fff;border-radius:4px;width:100%;max-width:440px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+  .dlg header{padding:14px 18px;border-bottom:1px solid var(--line);background:#f8f9fb}
+  .dlg header b{font-size:15px;font-weight:600}
+  .dlg header div{font-size:12px;color:var(--muted);margin-top:2px}
+  .dlg .body{padding:18px}
+  .dlg .field{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;font-size:12px;color:var(--muted)}
+  .dlg .field input,.dlg .field select,.dlg .field textarea{width:100%;font-size:14px}
+  .dlg footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;background:#f8f9fb}
+  .dlg footer .l{margin-right:auto}
+  .dlg .err{color:var(--danger);font-size:13px;margin-bottom:10px}
+  .gsel{display:flex;gap:8px}
+  .gsel button{flex:1;padding:10px 0;font-size:20px;font-weight:700;border:1px solid;border-radius:3px;cursor:pointer;opacity:.5}
+  .gsel button.sel{opacity:1;box-shadow:0 0 0 2px var(--ink)}
+
+  #toast{position:fixed;right:20px;bottom:20px;background:#1b2330;color:#fff;padding:10px 16px;border-radius:3px;font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:60}
+  #toast.show{opacity:1;transform:none}
+
+  @media(max-width:860px){
+    .app{grid-template-columns:1fr}
+    .side{position:static;height:auto}
+    .nav{display:flex;flex-wrap:wrap}
+    .nav a{border-left:0;border-bottom:3px solid transparent}
+    .nav a.active{border-bottom-color:#8fb0dc}
+    .grp{display:none}
+    .content,.top{padding-left:14px;padding-right:14px}
+  }
+  @media print{
+    .side,.toolbar,.noprint,.addg,.act{display:none!important}
+    .app{display:block}.top{border:0}.content{padding:0}
+    body{background:#fff}
+  }
+</style>
+<script src="js/auth.js"></script>
+<script>if (!Auth.current()) location.replace('login.html');</script>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><b>Электронный журнал</b><span id="brandSub"></span></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot">
+      <div>Вы вошли: <span class="who" id="whoami">—</span></div>
+      <div class="row">
+        <button class="btn sm" id="logoutBtn">Выйти</button>
+        <a href="index.html">На главную</a>
+      </div>
+      <div style="margin-top:10px">Данные хранятся в браузере</div>
+    </div>
+  </aside>
+  <div class="main">
+    <div class="top">
+      <div>
+        <div class="crumb" id="crumb"></div>
+        <h1 id="title"></h1>
+      </div>
+      <span class="mode" id="mode" hidden>Режим управления</span>
+      <div class="sp"></div>
+      <div id="topActions" class="row noprint"></div>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<div id="modal"></div>
+<div id="toast"></div>
+<input type="file" id="importFile" accept=".json" hidden>
+
+<script>
+(() => {
+  'use strict';
+  const KEY = 'eDiary_v2';
+  const $ = s => document.querySelector(s);
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const todayStr = () => ymd(new Date());
+  const fmtDate = d => d ? d.split('-').reverse().join('.') : '';
+  const byId = (arr, id) => arr.find(x => x.id === id);
+
+  /* ================= ДАННЫЕ ================= */
+  function seed() {
+    const now = new Date();
+    const y = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+    const types = [
+      {id:'t_test', name:'Контрольная работа', short:'КР', weight:3},
+      {id:'t_proj', name:'Проект',             short:'Пр', weight:3},
+      {id:'t_self', name:'Самостоятельная работа', short:'СР', weight:2},
+      {id:'t_lab',  name:'Лабораторная работа',short:'ЛР', weight:2},
+      {id:'t_quiz', name:'Тест',               short:'Т',  weight:2},
+      {id:'t_home', name:'Домашняя работа',    short:'ДР', weight:1},
+      {id:'t_oral', name:'Ответ на уроке',     short:'О',  weight:1}
+    ];
+    const subjects = ['Математика','Русский язык','Литература','Физика','Химия','История','Английский язык','Информатика']
+      .map(n => ({id: uid(), name: n}));
+    const people = [['Иванов Александр',4.2],['Петрова Мария',4.8],['Сидоров Дмитрий',3.4],['Кузнецова Анна',4.5],
+      ['Смирнов Артём',3.0],['Попова Виктория',4.0],['Лебедев Максим',3.7],['Новикова Дарья',4.7],
+      ['Морозов Кирилл',2.8],['Волкова София',4.3]];
+    const students = people.map(p => ({id: uid(), name: p[0], _a: p[1]}));
+    const grades = [];
+    subjects.slice(0, 6).forEach(sub => {
+      students.forEach(st => {
+        const n = 4 + Math.floor(Math.random() * 4);
+        for (let i = 0; i < n; i++) {
+          const d = new Date(); d.setDate(d.getDate() - Math.floor(Math.random() * 60));
+          const v = Math.max(2, Math.min(5, Math.round(st._a + (Math.random() - .5) * 2.4)));
+          grades.push({id: uid(), studentId: st.id, subjectId: sub.id, value: v,
+            typeId: types[Math.floor(Math.random() * types.length)].id, date: ymd(d), comment: ''});
+        }
+      });
+    });
+    students.forEach(s => delete s._a);
+    return {
+      settings: {className: '9 «А»', year: y + '/' + (y + 1), weighted: true},
+      students, subjects, types, grades
+    };
+  }
+  let S;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (!S || !S.students || !S.subjects || !S.types || !S.grades || !S.settings) S = seed();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+  /* ================= РАСЧЁТЫ ================= */
+  const typeOf = id => byId(S.types, id) || {name:'—', short:'?', weight:1};
+  function avg(list) {
+    if (!list.length) return null;
+    if (S.settings.weighted) {
+      let s = 0, w = 0;
+      list.forEach(g => { const k = Number(typeOf(g.typeId).weight) || 0; s += g.value * k; w += k; });
+      if (w > 0) return s / w;
+    }
+    return list.reduce((a, g) => a + g.value, 0) / list.length;
+  }
+  const mean = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+  const sc = a => a == null ? 's0' : a >= 4.5 ? 's5' : a >= 3.5 ? 's4' : a >= 2.5 ? 's3' : 's2';
+  const f2 = a => a == null ? '—' : a.toFixed(2);
+  const fin = a => a == null ? '—' : Math.max(2, Math.min(5, Math.floor(a + 0.5 + 1e-9)));
+  const score = a => `<span class="score ${sc(a)}">${f2(a)}</span>`;
+  function gradesOf(stId, subId, o = {}) {
+    return S.grades.filter(g => g.studentId === stId && (subId == null || g.subjectId === subId)
+      && (!o.type || o.type === 'all' || g.typeId === o.type)
+      && (!o.from || g.date >= o.from) && (!o.to || g.date <= o.to))
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }
+  const chip = (g, ed) => {
+    const t = typeOf(g.typeId);
+    const tip = esc(`${t.name}\n${fmtDate(g.date)}${g.comment ? '\n' + g.comment : ''}`).replace(/\n/g, '&#10;');
+    return `<span class="chip v${g.value}${ed ? ' ed' : ''}" ${ed ? `data-act="editGrade" data-id="${g.id}"` : ''} title="${tip}">${g.value}<sub>${esc(t.short)}</sub></span>`;
+  };
+  const plural = (n, a, b, c) => { n = Math.abs(n) % 100; const m = n % 10; return n > 10 && n < 20 ? c : m > 1 && m < 5 ? b : m === 1 ? a : c; };
+
+  /* ================= СОСТОЯНИЕ ИНТЕРФЕЙСА ================= */
+  const ui = {view: 'diary', studentId: null, from: '', to: '', subjectId: null, type: 'all', search: ''};
+  const NAV = [
+    {g: 'Просмотр', items: [['diary', 'Дневник ученика'], ['summary', 'Сводная ведомость']]},
+    {g: 'Управление', items: [['journal', 'Журнал оценок'], ['students', 'Ученики'], ['subjects', 'Предметы'],
+                              ['types', 'Виды работ'], ['data', 'Параметры и данные']]}
+  ];
+  const MANAGE = ['journal', 'students', 'subjects', 'types', 'data'];
+
+  const empty = t => `<div class="panel"><div class="empty">${t}</div></div>`;
+  const tbl = (head, body, foot = '') => `<div class="tw"><table class="tbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${foot ? `<tfoot>${foot}</tfoot>` : ''}</table></div>`;
+
+  /* ================= ПРЕДСТАВЛЕНИЯ ================= */
+  function vDiary() {
+    if (!S.students.length) return {title: 'Дневник ученика', html: empty('Список учеников пуст. Добавьте учеников в разделе «Управление».')};
+    const st = byId(S.students, ui.studentId) || S.students[0]; ui.studentId = st.id;
+    const f = {from: ui.from, to: ui.to};
+    const rows = S.subjects.map(sub => { const g = gradesOf(st.id, sub.id, f); return {sub, g, a: avg(g)}; });
+    const all = rows.flatMap(r => r.g);
+    const avgs = rows.filter(r => r.a != null).map(r => r.a);
+    const total = mean(avgs);
+    const debts = rows.filter(r => r.a != null && r.a < 2.5).length;
+
+    const body = rows.map(r => `<tr>
+      <td class="nm">${esc(r.sub.name)}</td>
+      <td><div class="chips">${r.g.length ? r.g.map(g => chip(g)).join('') : '<span class="muted">нет оценок</span>'}</div></td>
+      <td class="c">${score(r.a)}</td>
+      <td class="c"><b>${fin(r.a)}</b></td></tr>`).join('');
+    const recent = [...all].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
+    const rbody = recent.map(g => `<tr><td>${fmtDate(g.date)}</td><td>${esc(byId(S.subjects, g.subjectId)?.name || '—')}</td>
+      <td>${esc(typeOf(g.typeId).name)}</td><td class="c">${chip(g)}</td><td class="muted">${esc(g.comment)}</td></tr>`).join('');
+
+    return {
+      title: 'Дневник ученика',
+      actions: `<button class="btn" data-act="print">Печать</button>`,
+      html: `
+      <div class="panel"><div class="toolbar">
+        <label class="tf">Ученик<select data-ui="studentId">${S.students.map(s => `<option value="${s.id}" ${s.id === st.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
+        <label class="tf">Период с<input type="date" data-ui="from" value="${ui.from}"></label>
+        <label class="tf">по<input type="date" data-ui="to" value="${ui.to}"></label>
+        <button class="btn" data-act="resetPeriod">Сбросить период</button>
+        <div class="sp"></div>
+        <div class="muted" style="font-size:12px">Средний балл: ${S.settings.weighted ? 'взвешенный' : 'арифметический'}</div>
+      </div></div>
+      <div class="metrics">
+        <div class="metric"><span>Средний балл</span><b>${f2(total)}</b><small>по всем предметам</small></div>
+        <div class="metric"><span>Всего оценок</span><b>${all.length}</b><small>за выбранный период</small></div>
+        <div class="metric"><span>Предметов с оценками</span><b>${avgs.length} из ${S.subjects.length}</b><small>&nbsp;</small></div>
+        <div class="metric"><span>Риск неуспеваемости</span><b>${debts}</b><small>${plural(debts, 'предмет', 'предмета', 'предметов')} со средним ниже 2,5</small></div>
+      </div>
+      <div class="panel"><h2>Успеваемость по предметам</h2>
+        ${tbl('<th>Предмет</th><th>Оценки</th><th class="c">Средний балл</th><th class="c">Итоговая</th>', body,
+          `<td colspan="2">Общий средний балл</td><td class="c">${score(total)}</td><td class="c">${fin(total)}</td>`)}
+      </div>
+      <div class="panel"><h2>Последние оценки</h2>
+        ${recent.length ? tbl('<th>Дата</th><th>Предмет</th><th>Вид работы</th><th class="c">Оценка</th><th>Комментарий</th>', rbody) : '<div class="empty">Оценок за выбранный период нет</div>'}
+      </div>
+      <div class="note">Обозначения на оценках: ${S.types.map(t => `<b>${esc(t.short)}</b> — ${esc(t.name.toLowerCase())}`).join('; ')}.</div>`
+    };
+  }
+
+  function vSummary() {
+    const subs = S.subjects;
+    const colAvgs = subs.map(() => []);
+    const data = S.students.map(st => {
+      const row = subs.map((s, i) => { const a = avg(gradesOf(st.id, s.id)); if (a != null) colAvgs[i].push(a); return a; });
+      return {st, row, tot: mean(row.filter(a => a != null))};
+    });
+    const ranked = [...data].filter(d => d.tot != null).sort((a, b) => b.tot - a.tot);
+    const place = d => d.tot == null ? '—' : ranked.indexOf(d) + 1;
+    const body = data.map((d, i) => `<tr><td class="num">${i + 1}</td><td class="nm">${esc(d.st.name)}</td>
+      ${d.row.map(a => `<td class="c">${score(a)}</td>`).join('')}
+      <td class="c">${score(d.tot)}</td><td class="c"><b>${place(d)}</b></td></tr>`).join('');
+    const foot = `<td></td><td>Средний по классу</td>${colAvgs.map(c => `<td class="c">${score(mean(c))}</td>`).join('')}
+      <td class="c">${score(mean(ranked.map(r => r.tot)))}</td><td></td>`;
+
+    const srows = subs.map(sub => {
+      const gs = S.grades.filter(g => g.subjectId === sub.id);
+      const c = v => gs.filter(g => g.value === v).length;
+      const per = S.students.map(st => avg(gradesOf(st.id, sub.id))).filter(a => a != null);
+      const q = gs.length ? Math.round((c(5) + c(4)) / gs.length * 100) : null;
+      const u = per.length ? Math.round(per.filter(a => a >= 2.5).length / per.length * 100) : null;
+      return `<tr><td class="nm">${esc(sub.name)}</td><td class="c">${gs.length}</td>
+        <td class="c">${c(5)}</td><td class="c">${c(4)}</td><td class="c">${c(3)}</td><td class="c">${c(2)}</td>
+        <td class="c">${q == null ? '—' : q + '%'}</td><td class="c">${u == null ? '—' : u + '%'}</td><td class="c">${score(mean(per))}</td></tr>`;
+    }).join('');
+
+    return {
+      title: 'Сводная ведомость',
+      actions: `<button class="btn" data-act="print">Печать</button>`,
+      html: !S.students.length ? empty('Список учеников пуст.') : `
+      <div class="panel"><h2>Средние баллы по предметам</h2>
+        ${tbl('<th>№</th><th>Ученик</th>' + subs.map(s => `<th class="c">${esc(s.name)}</th>`).join('') + '<th class="c">Общий</th><th class="c">Место</th>', body, foot)}
+      </div>
+      <div class="panel"><h2>Статистика по предметам</h2>
+        ${tbl('<th>Предмет</th><th class="c">Оценок</th><th class="c">«5»</th><th class="c">«4»</th><th class="c">«3»</th><th class="c">«2»</th><th class="c">Качество знаний</th><th class="c">Успеваемость</th><th class="c">Средний</th>', srows)}
+      </div>
+      <div class="note">Качество знаний — доля оценок «4» и «5». Успеваемость — доля учеников со средним баллом не ниже 2,5.</div>`
+    };
+  }
+
+  function vJournal() {
+    if (!S.subjects.length) return {title: 'Журнал оценок', html: empty('Нет предметов. Добавьте предмет в разделе «Предметы».')};
+    const sub = byId(S.subjects, ui.subjectId) || S.subjects[0]; ui.subjectId = sub.id;
+    const list = S.students.filter(s => s.name.toLowerCase().includes(ui.search.toLowerCase()));
+    const avgs = [];
+    const body = list.map((st, i) => {
+      const gs = gradesOf(st.id, sub.id, {type: ui.type});
+      const a = avg(gs); if (a != null) avgs.push(a);
+      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(st.name)}</td>
+        <td><div class="chips">${gs.map(g => chip(g, true)).join('')}<button class="addg" data-act="addGrade" data-st="${st.id}" title="Поставить оценку">+</button></div></td>
+        <td class="c">${score(a)}</td><td class="c"><b>${fin(a)}</b></td></tr>`;
+    }).join('');
+    return {
+      title: 'Журнал оценок',
+      html: `
+      <div class="panel"><div class="toolbar">
+        <label class="tf">Предмет<select data-ui="subjectId">${S.subjects.map(s => `<option value="${s.id}" ${s.id === sub.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
+        <label class="tf">Вид работы<select data-ui="type"><option value="all">Все виды</option>${S.types.map(t => `<option value="${t.id}" ${ui.type === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
+        <label class="tf">Поиск<input type="search" id="search" data-ui="search" placeholder="Фамилия ученика" value="${esc(ui.search)}"></label>
+        <div class="sp"></div>
+        <label class="chk"><input type="checkbox" data-set="weighted" ${S.settings.weighted ? 'checked' : ''}> Учитывать вес работ</label>
+      </div></div>
+      <div class="panel"><h2>${esc(sub.name)} <span class="muted" style="font-weight:400">— ${esc(S.settings.className)}</span></h2>
+        ${list.length ? tbl('<th>№</th><th>Ученик</th><th>Оценки</th><th class="c">Средний балл</th><th class="c">Итоговая</th>', body,
+          `<td></td><td colspan="2">Средний балл класса</td><td class="c">${score(mean(avgs))}</td><td></td>`) : '<div class="empty">Ученики не найдены</div>'}
+      </div>
+      <div class="note">Нажмите «+» рядом с учеником, чтобы поставить оценку. Нажмите на существующую оценку, чтобы изменить или удалить её.
+      Подсказка: в окне оценки можно нажимать клавиши 2–5 и Enter.</div>`
+    };
+  }
+
+  function vStudents() {
+    const body = S.students.map((st, i) => {
+      const gs = gradesOf(st.id, null);
+      const per = S.subjects.map(s => avg(gradesOf(st.id, s.id))).filter(a => a != null);
+      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(st.name)}</td><td class="c">${gs.length}</td><td class="c">${score(mean(per))}</td>
+        <td class="act"><button class="btn sm" data-act="editStudent" data-id="${st.id}">Изменить</button><button class="btn sm danger" data-act="delStudent" data-id="${st.id}">Удалить</button></td></tr>`;
+    }).join('');
+    return {
+      title: 'Ученики',
+      actions: `<button class="btn primary" data-act="addStudent">Добавить ученика</button>`,
+      html: `<div class="panel"><h2>Список класса ${esc(S.settings.className)} <span class="muted" style="font-weight:400">· ${S.students.length} ${plural(S.students.length, 'ученик', 'ученика', 'учеников')}</span></h2>
+        ${S.students.length ? tbl('<th>№</th><th>ФИО</th><th class="c">Оценок</th><th class="c">Общий средний</th><th></th>', body) : '<div class="empty">Список пуст</div>'}</div>`
+    };
+  }
+
+  function vSubjects() {
+    const body = S.subjects.map((s, i) => {
+      const n = S.grades.filter(g => g.subjectId === s.id).length;
+      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(s.name)}</td><td class="c">${n}</td>
+        <td class="act"><button class="btn sm" data-act="editSubject" data-id="${s.id}">Изменить</button><button class="btn sm danger" data-act="delSubject" data-id="${s.id}">Удалить</button></td></tr>`;
+    }).join('');
+    return {
+      title: 'Предметы',
+      actions: `<button class="btn primary" data-act="addSubject">Добавить предмет</button>`,
+      html: `<div class="panel"><h2>Учебные предметы</h2>${S.subjects.length ? tbl('<th>№</th><th>Название</th><th class="c">Оценок</th><th></th>', body) : '<div class="empty">Список пуст</div>'}</div>`
+    };
+  }
+
+  function vTypes() {
+    const body = S.types.map((t, i) => {
+      const n = S.grades.filter(g => g.typeId === t.id).length;
+      return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(t.name)}</td><td class="c"><b>${esc(t.short)}</b></td><td class="c">${t.weight}</td><td class="c">${n}</td>
+        <td class="act"><button class="btn sm" data-act="editType" data-id="${t.id}">Изменить</button><button class="btn sm danger" data-act="delType" data-id="${t.id}">Удалить</button></td></tr>`;
+    }).join('');
+    return {
+      title: 'Виды работ',
+      actions: `<button class="btn primary" data-act="addType">Добавить вид работы</button>`,
+      html: `<div class="panel"><div class="toolbar"><label class="chk"><input type="checkbox" data-set="weighted" ${S.settings.weighted ? 'checked' : ''}> Учитывать вес работ при расчёте среднего балла</label></div></div>
+      <div class="panel"><h2>Виды работ и их вес</h2>${S.types.length ? tbl('<th>№</th><th>Название</th><th class="c">Обозначение</th><th class="c">Вес</th><th class="c">Оценок</th><th></th>', body) : '<div class="empty">Список пуст</div>'}</div>
+      <div class="note">Средний балл считается как сумма (оценка × вес) делённая на сумму весов. Чем выше вес, тем сильнее работа влияет на итог. Если расчёт по весам выключен, считается обычное среднее арифметическое.</div>`
+    };
+  }
+
+  function vData() {
+    return {
+      title: 'Параметры и данные',
+      html: `
+      <div class="panel"><h2>Параметры</h2><div class="pad"><div class="kv">
+        <label class="tf">Класс<input type="text" data-set="className" value="${esc(S.settings.className)}"></label>
+        <label class="tf">Учебный год<input type="text" data-set="year" value="${esc(S.settings.year)}"></label>
+      </div>
+      <div style="margin-top:16px"><label class="chk"><input type="checkbox" data-set="weighted" ${S.settings.weighted ? 'checked' : ''}> Учитывать вес работ при расчёте среднего балла</label></div></div></div>
+      <div class="panel"><h2>Резервная копия</h2><div class="pad">
+        <div class="row"><button class="btn primary" data-act="export">Экспорт в файл</button><button class="btn" data-act="import">Импорт из файла</button></div>
+        <div class="note">Экспорт сохраняет все данные в файл JSON. Импорт полностью заменяет текущие данные содержимым файла.</div></div></div>
+      <div class="panel"><h2>Сброс данных</h2><div class="pad">
+        <div class="row"><button class="btn danger" data-act="clearGrades">Удалить все оценки</button><button class="btn danger" data-act="reseed">Загрузить тестовые данные</button></div>
+        <div class="note">Данные хранятся только в этом браузере. Перед сбросом рекомендуется сделать экспорт.</div></div></div>`
+    };
+  }
+
+  const VIEWS = {diary: vDiary, summary: vSummary, journal: vJournal, students: vStudents, subjects: vSubjects, types: vTypes, data: vData};
+
+  /* ================= ОТРИСОВКА ================= */
+  function render() {
+    $('#brandSub').textContent = `Класс ${S.settings.className} · ${S.settings.year}`;
+    $('#nav').innerHTML = NAV.map(g => `<div class="grp">${g.g}</div>` +
+      g.items.map(([k, n]) => `<a data-nav="${k}" class="${ui.view === k ? 'active' : ''}">${n}</a>`).join('')).join('');
+    const v = VIEWS[ui.view]();
+    const manage = MANAGE.includes(ui.view);
+    $('#crumb').textContent = manage ? 'Управление' : 'Просмотр';
+    $('#mode').hidden = !manage;
+    $('#title').textContent = v.title;
+    $('#topActions').innerHTML = v.actions || '';
+    $('#content').innerHTML = v.html;
+    document.title = v.title + ' — Электронный журнал';
+  }
+  function toast(t) {
+    const el = $('#toast'); el.textContent = t; el.classList.add('show');
+    clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  /* ================= МОДАЛЬНОЕ ОКНО ================= */
+  let M = null;
+  const last = {type: null, date: null};
+  function openForm(o) {
+    M = {o, v: {...o.values}};
+    const fields = o.fields.map(f => {
+      const val = M.v[f.key];
+      if (f.type === 'grade')
+        return `<div class="field">${f.label}<div class="gsel">${[5, 4, 3, 2].map(n => `<button type="button" class="v${n}${val === n ? ' sel' : ''}" data-gv="${n}">${n}</button>`).join('')}</div></div>`;
+      let c;
+      if (f.type === 'select') c = `<select id="f_${f.key}">${f.options.map(op => `<option value="${esc(op.value)}" ${op.value === val ? 'selected' : ''}>${esc(op.label)}</option>`).join('')}</select>`;
+      else if (f.type === 'textarea') c = `<textarea id="f_${f.key}" rows="2" placeholder="${esc(f.ph || '')}">${esc(val)}</textarea>`;
+      else c = `<input id="f_${f.key}" type="${f.type || 'text'}" ${f.attrs || ''} value="${esc(val)}" placeholder="${esc(f.ph || '')}">`;
+      return `<div class="field">${f.label}${c}</div>`;
+    }).join('');
+    $('#modal').innerHTML = `<div class="dlg">
+      <header><b>${esc(o.title)}</b>${o.sub ? `<div>${esc(o.sub)}</div>` : ''}</header>
+      <div class="body"><div class="err" id="mErr" hidden></div>${fields}</div>
+      <footer>${o.onDelete ? '<button class="btn danger l" data-m="del">Удалить</button>' : ''}
+        <button class="btn" data-m="cancel">Отмена</button><button class="btn primary" data-m="save">Сохранить</button></footer></div>`;
+    $('#modal').classList.add('show');
+    const first = $('#modal input,#modal select'); if (first && !o.noFocus) first.focus();
+  }
+  function closeModal() { $('#modal').classList.remove('show'); M = null; }
+  function submitModal() {
+    if (!M) return;
+    const vals = {...M.v};
+    for (const f of M.o.fields) {
+      if (f.type === 'grade') continue;
+      const el = $('#f_' + f.key);
+      vals[f.key] = f.type === 'number' ? parseFloat(el.value) : el.value.trim();
+      if (f.required && (vals[f.key] === '' || Number.isNaN(vals[f.key]))) return mErr(`Заполните поле «${f.label}»`);
+    }
+    const err = M.o.onSave(vals);
+    if (err) return mErr(err);
+    save(); closeModal(); render();
+  }
+  function mErr(t) { const e = $('#mErr'); e.textContent = t; e.hidden = false; }
+
+  /* ================= ДЕЙСТВИЯ ================= */
+  function gradeForm(stId, gradeId) {
+    const st = byId(S.students, stId), sub = byId(S.subjects, ui.subjectId);
+    const g = gradeId ? byId(S.grades, gradeId) : null;
+    openForm({
+      title: g ? 'Изменение оценки' : 'Новая оценка', sub: `${st.name} · ${sub.name}`, noFocus: true,
+      values: g ? {value: g.value, typeId: g.typeId, date: g.date, comment: g.comment || ''}
+                : {value: 5, typeId: last.type && byId(S.types, last.type) ? last.type : S.types[0]?.id, date: last.date || todayStr(), comment: ''},
+      fields: [
+        {key: 'value', type: 'grade', label: 'Оценка'},
+        {key: 'typeId', type: 'select', label: 'Вид работы', options: S.types.map(t => ({value: t.id, label: `${t.name} (вес ${t.weight})`}))},
+        {key: 'date', type: 'date', label: 'Дата', required: true},
+        {key: 'comment', type: 'textarea', label: 'Комментарий', ph: 'Необязательно'}
+      ],
+      onSave: v => {
+        if (!v.typeId) return 'Сначала добавьте вид работы в разделе «Виды работ»';
+        last.type = v.typeId; last.date = v.date;
+        if (g) Object.assign(g, {value: v.value, typeId: v.typeId, date: v.date, comment: v.comment});
+        else S.grades.push({id: uid(), studentId: stId, subjectId: sub.id, value: v.value, typeId: v.typeId, date: v.date, comment: v.comment});
+      },
+      onDelete: g ? () => { S.grades = S.grades.filter(x => x.id !== g.id); } : null
+    });
+  }
+  function nameForm(title, label, cur, apply, ph) {
+    openForm({title, values: {name: cur}, fields: [{key: 'name', label, required: true, ph}], onSave: v => { apply(v.name); }});
+  }
+  function typeForm(t) {
+    openForm({
+      title: t ? 'Изменение вида работы' : 'Новый вид работы',
+      values: t ? {name: t.name, short: t.short, weight: t.weight} : {name: '', short: '', weight: 1},
+      fields: [
+        {key: 'name', label: 'Название', required: true},
+        {key: 'short', label: 'Обозначение (1–3 символа)', required: true, attrs: 'maxlength="3"'},
+        {key: 'weight', type: 'number', label: 'Вес', required: true, attrs: 'min="0" max="10" step="0.5"'}
+      ],
+      onSave: v => {
+        if (v.weight < 0) return 'Вес не может быть отрицательным';
+        if (t) Object.assign(t, {name: v.name, short: v.short, weight: v.weight});
+        else S.types.push({id: uid(), name: v.name, short: v.short, weight: v.weight});
+      }
+    });
+  }
+
+  const A = {
+    print: () => window.print(),
+    resetPeriod: () => { ui.from = ui.to = ''; render(); },
+    addGrade: el => gradeForm(el.dataset.st),
+    editGrade: el => gradeForm(byId(S.grades, el.dataset.id).studentId, el.dataset.id),
+    addStudent: () => nameForm('Новый ученик', 'ФИО', '', n => { S.students.push({id: uid(), name: n}); }, 'Фамилия Имя'),
+    editStudent: el => { const s = byId(S.students, el.dataset.id); nameForm('Изменение данных ученика', 'ФИО', s.name, n => { s.name = n; }); },
+    delStudent: el => {
+      const s = byId(S.students, el.dataset.id);
+      if (!confirm(`Удалить ученика «${s.name}» и все его оценки?`)) return;
+      S.students = S.students.filter(x => x.id !== s.id);
+      S.grades = S.grades.filter(g => g.studentId !== s.id);
+      if (ui.studentId === s.id) ui.studentId = null;
+      save(); render(); toast('Ученик удалён');
+    },
+    addSubject: () => nameForm('Новый предмет', 'Название предмета', '', n => { S.subjects.push({id: uid(), name: n}); }),
+    editSubject: el => { const s = byId(S.subjects, el.dataset.id); nameForm('Изменение предмета', 'Название предмета', s.name, n => { s.name = n; }); },
+    delSubject: el => {
+      const s = byId(S.subjects, el.dataset.id), n = S.grades.filter(g => g.subjectId === s.id).length;
+      if (!confirm(`Удалить предмет «${s.name}»${n ? ` и ${n} ${plural(n, 'оценку', 'оценки', 'оценок')}` : ''}?`)) return;
+      S.subjects = S.subjects.filter(x => x.id !== s.id);
+      S.grades = S.grades.filter(g => g.subjectId !== s.id);
+      if (ui.subjectId === s.id) ui.subjectId = null;
+      save(); render(); toast('Предмет удалён');
+    },
+    addType: () => typeForm(null),
+    editType: el => typeForm(byId(S.types, el.dataset.id)),
+    delType: el => {
+      const t = byId(S.types, el.dataset.id), n = S.grades.filter(g => g.typeId === t.id).length;
+      if (!confirm(`Удалить вид работы «${t.name}»${n ? ` и ${n} ${plural(n, 'оценку', 'оценки', 'оценок')} с этим видом` : ''}?`)) return;
+      S.types = S.types.filter(x => x.id !== t.id);
+      S.grades = S.grades.filter(g => g.typeId !== t.id);
+      if (ui.type === t.id) ui.type = 'all';
+      save(); render(); toast('Вид работы удалён');
+    },
+    export: () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], {type: 'application/json'}));
+      a.download = 'zhurnal-' + todayStr() + '.json'; a.click();
+    },
+    import: () => $('#importFile').click(),
+    clearGrades: () => { if (confirm('Удалить ВСЕ оценки по всем предметам?')) { S.grades = []; save(); render(); toast('Оценки удалены'); } },
+    reseed: () => { if (confirm('Все текущие данные будут заменены тестовыми. Продолжить?')) { S = seed(); ui.studentId = ui.subjectId = null; save(); render(); toast('Тестовые данные загружены'); } }
+  };
+
+  /* ================= СОБЫТИЯ ================= */
+  document.addEventListener('click', e => {
+    const m = e.target.closest('[data-m]');
+    if (m && M) {
+      if (m.dataset.m === 'cancel') closeModal();
+      else if (m.dataset.m === 'save') submitModal();
+      else if (m.dataset.m === 'del') { M.o.onDelete(); save(); closeModal(); render(); toast('Удалено'); }
+      return;
+    }
+    const gv = e.target.closest('[data-gv]');
+    if (gv && M) {
+      M.v.value = +gv.dataset.gv;
+      document.querySelectorAll('#modal [data-gv]').forEach(b => b.classList.toggle('sel', b === gv));
+      return;
+    }
+    if (e.target.id === 'modal') return closeModal();
+    const nav = e.target.closest('[data-nav]');
+    if (nav) { ui.view = nav.dataset.nav; render(); window.scrollTo(0, 0); return; }
+    const act = e.target.closest('[data-act]');
+    if (act && A[act.dataset.act]) A[act.dataset.act](act);
+  });
+
+  function onUi(e) {
+    const el = e.target;
+    if (el.dataset.ui) {
+      ui[el.dataset.ui] = el.value;
+      if (el.dataset.ui === 'subjectId') ui.type = 'all';
+      render();
+      if (el.id === 'search') { const s = $('#search'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+    } else if (el.dataset.set && e.type === 'change') {
+      const k = el.dataset.set;
+      S.settings[k] = el.type === 'checkbox' ? el.checked : el.value.trim();
+      save(); render();
+    }
+  }
+  document.addEventListener('change', onUi);
+  document.addEventListener('input', e => { if (e.target.id === 'search') onUi(e); });
+
+  document.addEventListener('keydown', e => {
+    if (!M) return;
+    if (e.key === 'Escape') return closeModal();
+    const tag = document.activeElement.tagName;
+    if (['2', '3', '4', '5'].includes(e.key) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) && M.o.fields.some(f => f.type === 'grade')) {
+      M.v.value = +e.key;
+      document.querySelectorAll('#modal [data-gv]').forEach(b => b.classList.toggle('sel', +b.dataset.gv === M.v.value));
+    } else if (e.key === 'Enter' && tag !== 'TEXTAREA' && tag !== 'BUTTON') { e.preventDefault(); submitModal(); }
+  });
+
+  $('#importFile').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const d = JSON.parse(r.result);
+        if (!Array.isArray(d.students) || !Array.isArray(d.subjects) || !Array.isArray(d.types) || !Array.isArray(d.grades) || !d.settings) throw 0;
+        if (!confirm('Текущие данные будут заменены данными из файла. Продолжить?')) return;
+        S = d; ui.studentId = ui.subjectId = null; save(); render(); toast('Данные импортированы');
+      } catch { alert('Не удалось прочитать файл: неверный формат'); }
+    };
+    r.readAsText(f); e.target.value = '';
+  };
+
+  /* ===== Сессия: имя пользователя и выход ===== */
+  const session = Auth.current();
+  if (session) $('#whoami').textContent = session.name || session.login;
+  $('#logoutBtn').addEventListener('click', () => { Auth.logout(); location.href = 'login.html'; });
+
+  save();
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+/* ===== Общие стили главной страницы и входа ===== */
+:root{
+  --bg:#f1f3f6; --panel:#fff; --ink:#1b2330; --muted:#667085; --line:#d5dae1;
+  --nav:#161d29; --accent:#1d3f6e; --accent-h:#15305a; --soft:#8fb0dc;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  font-size:15px;color:var(--ink);background:var(--bg);line-height:1.6;
+}
+a{color:var(--accent)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+
+/* ===== Кнопки ===== */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:10px 18px;border:1px solid var(--line);background:#fff;color:var(--ink);
+  border-radius:4px;cursor:pointer;font:inherit;font-size:14px;text-decoration:none;transition:.15s;
+}
+.btn:hover{background:#f3f5f8;border-color:#bfc6d0}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-h);border-color:var(--accent-h)}
+.btn-ghost{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
+.btn-ghost:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.6)}
+.btn-lg{padding:13px 26px;font-size:15px}
+.btn-block{width:100%}
+
+/* ===== Шапка ===== */
+.site-header{
+  background:var(--nav);color:#aab4c3;position:sticky;top:0;z-index:20;
+  border-bottom:1px solid #263142;
+}
+.site-header .wrap{display:flex;align-items:center;gap:16px;min-height:60px;flex-wrap:wrap}
+.site-header .brand{display:flex;align-items:center;gap:9px;color:#fff;text-decoration:none;font-size:16px}
+.site-header .brand b{font-weight:600}
+.site-header nav{margin-left:auto;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.site-header nav a{color:#aab4c3;text-decoration:none;font-size:14px}
+.site-header nav a:hover{color:#fff}
+.site-header nav a.btn{color:#fff}
+
+/* ===== Главный экран ===== */
+.hero{
+  background:
+    radial-gradient(1100px 480px at 18% -10%, #26456f 0%, transparent 60%),
+    linear-gradient(160deg,#131926 0%,#161d29 45%,#1a2536 100%);
+  color:#e6ebf2;padding:84px 0 76px;text-align:center;
+}
+.hero-badge{
+  display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.1em;
+  border:1px solid rgba(143,176,220,.45);color:var(--soft);
+  padding:4px 14px;border-radius:20px;margin-bottom:22px;
+}
+.hero h1{font-size:clamp(30px,5vw,46px);line-height:1.2;margin:0 0 16px;font-weight:700;color:#fff}
+.hero h1 span{display:block;color:var(--soft)}
+.hero p{max-width:680px;margin:0 auto 28px;font-size:17px;color:#aab4c3}
+.hero-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.hero-note{margin-top:24px;font-size:13px;color:#7f8b9d}
+.hero-note code{
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);
+  padding:2px 9px;border-radius:3px;color:#cfe0f5;
+  font-family:ui-monospace,Consolas,monospace;font-size:12.5px;
+}
+
+/* ===== Секции ===== */
+section.block{padding:64px 0}
+.section-head{text-align:center;max-width:660px;margin:0 auto 38px}
+.section-head h2{font-size:28px;margin:0 0 10px}
+.section-head p{margin:0;color:var(--muted)}
+
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:6px;
+  padding:22px;transition:.15s;
+}
+.card:hover{border-color:#b9c4d4;box-shadow:0 6px 24px rgba(22,29,41,.08);transform:translateY(-2px)}
+.card .ico{font-size:26px;line-height:1}
+.card h3{margin:12px 0 6px;font-size:16px}
+.card p{margin:0;color:var(--muted);font-size:14px}
+
+/* ===== Шаги ===== */
+.steps{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));counter-reset:step}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:22px 22px 22px;position:relative}
+.step::before{
+  counter-increment:step;content:counter(step);
+  position:absolute;top:18px;right:18px;width:30px;height:30px;border-radius:50%;
+  background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:14px;
+}
+.step h3{margin:0 0 8px;font-size:15px;padding-right:34px}
+.step p{margin:0;color:var(--muted);font-size:14px}
+
+/* ===== Призыв к действию ===== */
+.cta{
+  background:linear-gradient(135deg,var(--accent),#25508a);
+  border-radius:8px;padding:46px 28px;text-align:center;color:#fff;
+}
+.cta h2{margin:0 0 8px;font-size:26px}
+.cta p{margin:0 0 22px;color:#cfe0f5}
+.cta .btn{background:#fff;color:var(--accent);border-color:#fff;font-weight:600}
+.cta .btn:hover{background:#eef3fa}
+
+/* ===== Подвал ===== */
+.site-footer{background:var(--nav);color:#7f8b9d;padding:26px 0;font-size:13px;margin-top:20px}
+.site-footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.site-footer a{color:#aab4c3;text-decoration:none}
+.site-footer a:hover{color:#fff}
+
+/* ===== Вход ===== */
+.login-body{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:
+    radial-gradient(900px 450px at 80% -10%, #26456f 0%, transparent 60%),
+    linear-gradient(160deg,#12171f,#161d29 60%,#1a2536);
+}
+.login-card{
+  background:#fff;border-radius:8px;width:100%;max-width:400px;
+  padding:32px 30px;box-shadow:0 24px 60px rgba(0,0,0,.4);
+}
+.login-brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;color:var(--accent);margin-bottom:18px}
+.login-card h1{margin:0 0 6px;font-size:22px}
+.login-card .sub{margin:0 0 22px;color:var(--muted);font-size:14px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;font-size:13px;color:var(--muted)}
+.field input{
+  padding:10px 12px;border:1px solid var(--line);border-radius:4px;
+  font:inherit;font-size:14px;color:var(--ink);background:#fff;width:100%;
+}
+.field input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(29,63,110,.15)}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:70px}
+.pw-toggle{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  border:0;background:transparent;color:var(--muted);font-size:12px;cursor:pointer;padding:6px 8px;
+}
+.pw-toggle:hover{color:var(--accent)}
+.err{
+  background:#fbf1f1;border:1px solid #dfbcbc;color:#8f2a2a;font-size:13px;
+  padding:9px 12px;border-radius:4px;margin-bottom:14px;
+}
+.err.shake{animation:shake .3s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.hint{
+  margin-top:16px;background:#f4f7fb;border:1px dashed #b9c9e0;color:#33507a;
+  font-size:13px;padding:10px 12px;border-radius:4px;text-align:center;
+}
+.hint b{
+  font-family:ui-monospace,Consolas,monospace;background:#fff;border:1px solid var(--line);
+  padding:1px 7px;border-radius:3px;color:var(--ink);
+}
+.back{display:block;text-align:center;margin-top:16px;font-size:13px;color:var(--muted);text-decoration:none}
+.back:hover{color:var(--accent)}
+
+/* ===== Адаптив ===== */
+@media(max-width:560px){
+  .site-header nav a:not(.btn){display:none}
+  .hero{padding:56px 0 50px}
+  section.block{padding:44px 0}
+}
