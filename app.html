@@ -263,6 +263,75 @@
   const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const LOGIN_RE = /^[A-Za-zА-Яа-я0-9_.-]{3,32}$/;
 
+  /* ===== ИИ-генерация учеников: случайные русские фамилии и имена ===== */
+  const SURNAMES = ['Иванов', 'Петров', 'Сидоров', 'Кузнецов', 'Смирнов', 'Попов', 'Лебедев', 'Новиков',
+    'Морозов', 'Волков', 'Зайцев', 'Соколов', 'Козлов', 'Крылов', 'Орлов', 'Фомин', 'Климов', 'Горбунов',
+    'Воробьёв', 'Белов', 'Гусев', 'Виноградов', 'Богданов', 'Егоров', 'Павлов', 'Семёнов', 'Степанов',
+    'Тарасов', 'Романов', 'Максимов', 'Ткачёв', 'Щербаков', 'Юдин', 'Яковлев', 'Абрамов', 'Андреев',
+    'Баранов', 'Комаров', 'Логинов', 'Митрофанов', 'Никитин', 'Орехов', 'Прохоров', 'Родионов',
+    'Савельев', 'Тихонов', 'Уваров', 'Филатов', 'Харитонов', 'Шестаков'];
+  const NAMES_M = ['Александр', 'Артём', 'Дмитрий', 'Максим', 'Кирилл', 'Иван', 'Михаил', 'Егор',
+    'Даниил', 'Никита', 'Роман', 'Тимур', 'Владимир', 'Павел', 'Сергей', 'Андрей', 'Николай', 'Матвей',
+    'Лев', 'Глеб', 'Денис', 'Захар', 'Илья', 'Марк', 'Фёдор', 'Юрий', 'Ярослав', 'Борис', 'Вадим',
+    'Виктор', 'Григорий', 'Игорь', 'Леонид', 'Олег', 'Пётр', 'Анатолий', 'Валерий', 'Геннадий', 'Демид', 'Ефим'];
+  const NAMES_F = ['Анна', 'Мария', 'София', 'Дарья', 'Виктория', 'Полина', 'Елена', 'Ксения', 'Алина',
+    'Марина', 'Наталья', 'Ольга', 'Татьяна', 'Юлия', 'Яна', 'Вера', 'Галина', 'Ирина', 'Лариса',
+    'Людмила', 'Светлана', 'Ульяна', 'Алёна', 'Валерия', 'Ева', 'Кристина', 'Милана', 'Регина',
+    'Тамара', 'Элина', 'Агата', 'Белла', 'Василиса', 'Глафира', 'Диана', 'Жасмин', 'Злата', 'Инна', 'Карина', 'Лада'];
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  function generateStudents(count, gender, classId) {
+    const used = new Set(S.students.filter(s => s.classId === classId).map(s => s.name));
+    const out = [];
+    let guard = 0;
+    while (out.length < count && guard < count * 60 + 200) {
+      guard++;
+      const g = gender === 'm' || gender === 'f' ? gender : (Math.random() < 0.5 ? 'm' : 'f');
+      const surname = pick(SURNAMES) + (g === 'f' ? 'а' : ''); /* Иванов → Иванова */
+      const first = pick(g === 'm' ? NAMES_M : NAMES_F);
+      const full = surname + ' ' + first;
+      if (used.has(full)) continue;
+      used.add(full);
+      out.push(full);
+    }
+    return out;
+  }
+
+  function openAiStudents() {
+    const classes = scopeClasses();
+    if (!classes.length) return toast('Сначала создайте класс — раздел «Классы» или автонастройка');
+    const def = (ui.view === 'students' && ui.stClass !== 'all' && byId(classes, ui.stClass)) ? ui.stClass
+      : (byId(classes, ui.classId) ? ui.classId : classes[0].id);
+    openDlg({
+      title: 'ИИ-генерация учеников',
+      sub: 'Случайные фамилии и имена — мальчики и девочки',
+      body: `
+        <div class="field">Класс<select id="aiClass">${classes.map(c =>
+          `<option value="${esc(c.id)}" ${c.id === def ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+        <div class="field">Количество<input type="number" id="aiCount" min="1" max="100" value="10"></div>
+        <div class="field">Пол<select id="aiGender">
+          <option value="mix">Мальчики и девочки</option>
+          <option value="m">Только мальчики</option>
+          <option value="f">Только девочки</option>
+        </select></div>
+        <div class="note">Ученики добавляются к текущему списку класса. Дубликаты имён исключаются.</div>`,
+      footer: '<button class="btn" data-m="cancel">Отмена</button><button class="btn primary" data-m="save">Сгенерировать</button>'
+    });
+    M.o.onSave = () => {
+      const classId = $('#aiClass').value;
+      const count = parseInt(($('#aiCount') || {}).value, 10);
+      const gender = ($('#aiGender') || {}).value || 'mix';
+      if (!(count >= 1 && count <= 100)) return 'Количество: от 1 до 100';
+      const names = generateStudents(count, gender, classId);
+      if (!names.length) return 'Не удалось придумать уникальные имена';
+      return commit(() => { names.forEach(n => S.students.push({ id: uid(), classId, name: n })); })
+        .then(r => {
+          if (!r) setTimeout(() => toast(`Сгенерировано: ${names.length} ${plural(names.length, 'ученик', 'ученика', 'учеников')}`), 300);
+          return r;
+        });
+    };
+  }
+
   /* ================= ПОМОЩНИКИ ================= */
   const mySchool = () => me.schoolId ? byId(S.schools, me.schoolId) : null;
   const schoolClasses = () => S.classes.filter(c => c.schoolId === me.schoolId);
@@ -759,6 +828,7 @@
 
     return {
       title: 'Журнал оценок',
+      actions: `<button class="btn" data-act="aiStudents" title="Случайная генерация учеников">ИИ-ученики</button>`,
       html: `
       <div class="panel"><div class="toolbar">
         <label class="tf">Класс<select data-ui="classId">${classes.map(c =>
@@ -810,7 +880,8 @@
 
     return {
       title: 'Ученики',
-      actions: canEdit ? `<button class="btn primary" data-act="addStudent">Добавить ученика</button>` : '',
+      actions: (canEdit ? `<button class="btn primary" data-act="addStudent">Добавить ученика</button>` : '') +
+        `<button class="btn" data-act="aiStudents" title="Случайная генерация учеников">ИИ-ученики</button>`,
       html: toolbar + `<div class="panel"><h2>Ученики <span class="muted" style="font-weight:400">· ${list.length} ${plural(list.length, 'ученик', 'ученика', 'учеников')}</span></h2>
         ${list.length
           ? tbl('<th>№</th><th>ФИО</th><th>Класс</th><th class="c">Оценок</th><th class="c">Общий средний</th>' + (canEdit ? '<th></th>' : ''), body)
@@ -1222,6 +1293,7 @@
 
     createTeacher: () => createTeacherDlg(),
     issueTeacherCode: () => issueCodeDlg('teacher'),
+    aiStudents: () => openAiStudents(),
     editTeacherClasses: el => {
       const t = byId(S.users, el.dataset.id); if (!t) return;
       openChecks({

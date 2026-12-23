@@ -192,6 +192,19 @@ async function main() {
   db5b = getDb(dom.window);
   t('S5: ученик привязан к классу', db5b.students.length === 1 && !!db5b.students[0].classId);
 
+  /* ИИ-генерация учеников */
+  dom.window.document.querySelector('[data-act="aiStudents"]').click();
+  await waitFor(() => dom.window.document.getElementById('aiCount'));
+  dom.window.document.getElementById('aiCount').value = '20';
+  dom.window.document.querySelector('[data-m="save"]').click();
+  await waitFor(() => getDb(dom.window).students.length === 21);
+  const gen5 = getDb(dom.window).students.slice(1);
+  t('S5: ИИ-ученики — сгенерировано 20', gen5.length === 20);
+  t('S5: формат «Фамилия Имя»', gen5.every(s => /^[А-ЯЁ][а-яё]+ [А-ЯЁ][а-яё]+$/.test(s.name)), gen5[0] && gen5[0].name);
+  t('S5: микс — есть и мальчики, и девочки',
+    gen5.some(s => s.name.split(' ')[0].endsWith('а')) && gen5.some(s => !s.name.split(' ')[0].endsWith('а')));
+  t('S5: без дубликатов', new Set(gen5.map(s => s.name)).size === 20);
+
   /* сотрудник: создание учителя */
   dom.window.document.querySelector('[data-nav="staff"]').click();
   dom.window.document.querySelector('[data-act="createTeacher"]').click();
@@ -250,6 +263,15 @@ async function main() {
   t('S6: оценка 5 поставлена', dom.window.document.querySelector('.chip').textContent.startsWith('5'));
   const db6b = getDb(dom.window);
   t('S6: оценка в базе', db6b.grades.length === 1 && db6b.grades[0].studentId === 'st1' && db6b.grades[0].value === 5);
+
+  /* ИИ-ученики у учителя */
+  t('S6: кнопка ИИ-ученики в журнале учителя', !!dom.window.document.querySelector('[data-act="aiStudents"]'));
+  dom.window.document.querySelector('[data-act="aiStudents"]').click();
+  await waitFor(() => dom.window.document.getElementById('aiCount'));
+  dom.window.document.getElementById('aiCount').value = '3';
+  dom.window.document.querySelector('[data-m="save"]').click();
+  await waitFor(() => getDb(dom.window).students.length === 4);
+  t('S6: учитель сгенерировал 3 учеников', getDb(dom.window).students.length === 4);
   dom.window.close();
 
   /* ---------- ошибки выполнения скриптов ---------- */
