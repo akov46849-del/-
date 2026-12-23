@@ -512,6 +512,15 @@
       "typeId": "u_b3n3hpuz",
       "date": "2026-12-23",
       "comment": ""
+    },
+    {
+      "id": "u_1q06u4sa",
+      "studentId": "u_k95hsa7q",
+      "subjectId": "u_64alf0n0",
+      "value": 4,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-23",
+      "comment": ""
     }
   ],
   "settings": {}
