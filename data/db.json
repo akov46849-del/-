@@ -1,6 +1,18 @@
 {
   "version": 2,
-  "users": [],
+  "users": [
+    {
+      "id": "u_vdee9rnw",
+      "login": "учитель1",
+      "name": "Иван Иванович",
+      "role": "director",
+      "schoolId": "u_58c3uwtb",
+      "classes": [],
+      "created": "2026-12-23T15:37:27.183Z",
+      "salt": "114974247a5c0fb3",
+      "pass": "sha256:5668b53ba3808876488451a8a203029a03a7577e38146e1f6e81533c3d6301c8"
+    }
+  ],
   "schools": [
     {
       "id": "u_58c3uwtb",
@@ -18,7 +30,9 @@
       "classIds": [],
       "createdBy": "admin",
       "created": "2026-12-23T15:30:29.022Z",
-      "used": false
+      "used": true,
+      "usedBy": "u_vdee9rnw",
+      "usedAt": "2026-12-23T15:37:27.183Z"
     }
   ],
   "classes": [],
