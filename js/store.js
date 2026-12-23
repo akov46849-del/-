@@ -61,8 +61,8 @@
       headers: headers,
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
     }).then(function (r) {
-      if (r.status === 401 || r.status === 403) throw mkErr('AUTH', 'Токен недействителен или нет доступа к репозиторию');
-      if (r.status === 404) throw mkErr('NOTFOUND', 'Файл базы не найден');
+      if (r.status === 401 || r.status === 403) throw mkErr('AUTH', 'Токен без доступа: проверьте, что выбран этот репозиторий и права Contents: Read and write');
+      if (r.status === 404) throw mkErr('NOTFOUND', 'Нет доступа к файлу базы (404): проверьте у токена репозиторий и права Contents: Read and write');
       if (r.status === 409) throw mkErr('CONFLICT', 'База изменена параллельно');
       if (!r.ok) throw mkErr('HTTP', 'Ошибка GitHub API: HTTP ' + r.status);
       return r.json();
@@ -146,7 +146,13 @@
             .then(function (meta) { return put(meta.sha); });
         throw e;
       })
-      .then(function () { return { mode: 'github', repo: repo }; });
+      .then(function () { return { mode: 'github', repo: repo }; })
+      .catch(function (e) {
+        /* Дружелюбная подсказка при проблемах доступа при записи */
+        if (e.code === 'NOTFOUND' || e.code === 'AUTH' || e.code === 'HTTP')
+          throw mkErr(e.code, 'GitHub отклонил запись в ' + repo + ' — проверьте токен: выбран этот репозиторий и права Contents: Read and write');
+        throw e;
+      });
   }
 
   /* Проверка токена и получение ветки репозитория */
@@ -157,7 +163,12 @@
     if (!repo) { setToken(null); return Promise.resolve(false); }
     return api('/user')
       .then(function () { return api('/repos/' + repo); })
-      .then(function (r) { if (r && r.default_branch) BRANCH = r.default_branch; return true; })
+      .then(function (r) {
+        if (r && r.default_branch) BRANCH = r.default_branch;
+        /* Проверка доступа к Contents: корень репозитория читается только при праве Contents */
+        return api('/repos/' + repo + '/contents/');
+      })
+      .then(function () { return true; })
       .catch(function () { setToken(null); return false; });
   }
 
@@ -185,7 +196,7 @@
         '<div style="font-size:12px;color:#667085;margin-top:2px">Запись в файл базы выполняется через GitHub API — нужен ваш токен доступа</div></div>' +
         '<div style="padding:18px;font-size:13px;color:#1b2330;line-height:1.55">' +
         '<ol style="margin:0 0 14px;padding-left:20px;color:#667085">' +
-        '<li>Откройте GitHub → <b>Settings</b> → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li>' +
+        '<li>Откройте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:#1d3f6e;font-weight:600">страницу создания Fine-grained токена</a> (или GitHub → аватар → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token).</li>' +
         '<li><b>Repository access</b> → <b>Only select repositories</b> → выберите этот репозиторий.</li>' +
         '<li><b>Permissions</b> → <b>Repository permissions</b> → <b>Contents: Read and write</b>.</li>' +
         '<li>Скопируйте токен и вставьте его ниже.</li></ol>' +
