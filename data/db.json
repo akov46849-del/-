@@ -1115,6 +1115,24 @@
       "typeId": "u_9fa6gtq6",
       "date": "2026-12-24",
       "comment": ""
+    },
+    {
+      "id": "u_4c0j37d4",
+      "studentId": "u_p9nl29j4",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_9fa6gtq6",
+      "date": "2026-12-24",
+      "comment": ""
+    },
+    {
+      "id": "u_axwfgttl",
+      "studentId": "u_q24m607k",
+      "subjectId": "u_64alf0n0",
+      "value": 5,
+      "typeId": "u_9fa6gtq6",
+      "date": "2026-12-24",
+      "comment": ""
     }
   ],
   "settings": {},
