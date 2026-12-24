@@ -2292,6 +2292,26 @@
       "typeId": "u_b3n3hpuz",
       "date": "2026-12-28",
       "comment": ""
+    },
+    {
+      "id": "u_pxw16jg6",
+      "studentId": "u_7ql0bipv",
+      "subjectId": "u_ftn84d3j",
+      "value": 2,
+      "value2": null,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-28",
+      "comment": ""
+    },
+    {
+      "id": "u_gcey0pm7",
+      "studentId": "u_fw1vi2x8",
+      "subjectId": "u_ftn84d3j",
+      "value": 2,
+      "value2": null,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-28",
+      "comment": ""
     }
   ],
   "settings": {},
