@@ -355,7 +355,7 @@
   /* Столбцы журнала: явно добавленные (дата + вид работы) + столбцы,
      которые автоматически видны из уже существующих оценок. */
   const explicitCols = () => (Array.isArray(S.columns) ? S.columns : []);
-  function journalColumns(cls, sub) {
+  function journalColumns(cls, sub, ignoreType) {
     const out = [], seen = new Set();
     const push = (date, typeId, id) => {
       const k = date + '|' + typeId;
@@ -366,7 +366,7 @@
     explicitCols().forEach(c => { if (c.classId === cls.id && c.subjectId === sub.id) push(c.date, c.typeId, c.id); });
     const stIds = new Set(studentsOf(cls.id).map(s => s.id));
     S.grades.forEach(g => { if (g.subjectId === sub.id && stIds.has(g.studentId)) push(g.date, g.typeId, null); });
-    const list = ui.type && ui.type !== 'all' ? out.filter(c => c.typeId === ui.type) : out;
+    const list = !ignoreType && ui.type && ui.type !== 'all' ? out.filter(c => c.typeId === ui.type) : out;
     return list.sort((a, b) => a.date.localeCompare(b.date) || typeOf(a.typeId).name.localeCompare(typeOf(b.typeId).name));
   }
 
@@ -943,10 +943,10 @@
       const a = avg(gs); if (a != null) avgs.push(a);
       const cells = cols.map(c => {
         const inCell = gs.filter(g => g.date === c.date && g.typeId === c.typeId);
-        if (inCell.length) return `<td class="c"><div class="chips">${inCell.map(g => chip(g, editable)).join('')}</div></td>`;
-        return `<td class="c">${editable
+        /* «+» виден всегда (и в заполненной ячейке) — ставить оценку можно в любой момент */
+        return `<td class="c"><div class="chips">${inCell.map(g => chip(g, editable)).join('')}${editable
           ? `<button class="addg" data-act="addGrade" data-st="${esc(st.id)}" data-date="${c.date}" data-type="${esc(c.typeId)}" title="Поставить оценку в столбец ${esc(fmtDate(c.date))}">+</button>`
-          : ''}</td>`;
+          : ''}</div></td>`;
       }).join('');
       return `<tr><td class="num">${i + 1}</td><td class="nm">${esc(st.name)}</td>${cells}
         <td class="c">${score(a)}</td><td class="c"><b>${fin(a)}</b></td></tr>`;
@@ -966,11 +966,20 @@
 
     const note = editable
       ? (cols.length
-          ? 'Нажмите «+» в пустой ячейке, чтобы поставить оценку именно в этот столбец; на существующую оценку — чтобы изменить или удалить её. В окне оценки: «•» — не принёс работу (через 2 дня станет «2•» и пойдёт в средний балл), «Двойная оценка» — две оценки сразу. Столбец удаляется кнопкой «×» в его заголовке (оценки — с подтверждением). Быстрый ввод: клавиши 2–5 и Enter.'
+          ? 'Нажмите «+» у ученика в столбце, чтобы поставить оценку именно на эту дату; на существующую оценку — чтобы изменить или удалить её. В окне оценки: «•» — не принёс работу (через 2 дня станет «2•» и пойдёт в средний балл), «Двойная оценка» — две оценки сразу. Столбец удаляется кнопкой «×» в его заголовке (оценки — с подтверждением). Быстрый ввод: клавиши 2–5 и Enter.'
           : 'Пока нет столбцов — нажмите «＋ Столбец» сверху: выберите дату и вид работы (по умолчанию ДЗ), и в журнале появится столбец для оценок.')
       : (cols.length
           ? 'Режим просмотра: редактирование оценок доступно учителям этого класса.'
           : 'Оценки ставит учитель. Столбцы (дата + вид работы) добавляются кнопкой «＋ Столбец».');
+
+    /* яркая подсказка, если столбцов (и значит клеток) нет вовсе */
+    const noColsBanner = cols.length ? '' : `<div class="panel"><div class="empty">${
+      ui.type && ui.type !== 'all' && journalColumns(cls, sub, true).length
+        ? `Нет столбцов вида работы «${esc(typeOf(ui.type).name)}» — в фильтре «Вид работы» выберите «Все виды».`
+        : editable
+          ? 'Клеток для оценок нет — у этого предмета ещё нет столбцов. Нажмите «＋ Столбец» наверху: выберите дату и вид работы — и появятся клетки.'
+          : 'Столбцы для этого предмета ещё не добавлены — их добавляет учитель или директор кнопкой «＋ Столбец».'
+    }</div></div>`;
 
     return {
       title: 'Журнал оценок',
@@ -987,6 +996,7 @@
         <div class="sp"></div>
         <label class="chk"><input type="checkbox" data-set="weighted" ${weighted() ? 'checked' : ''}> Учитывать вес работ</label>
       </div></div>
+      ${noColsBanner}
       <div class="panel"><h2>${esc(sub.name)} <span class="muted" style="font-weight:400">— ${esc(cls.name)}</span></h2>
         ${list.length ? tbl(head, body,
           `<td></td><td colspan="${cols.length + 1}">Средний балл класса</td><td class="c">${score(mean(avgs))}</td><td></td>`) : '<div class="empty">Ученики не найдены</div>'}

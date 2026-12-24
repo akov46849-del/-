@@ -260,6 +260,8 @@ async function main() {
   await waitFor(() => dom.window.document.getElementById('title').textContent === 'Журнал оценок');
   t('S6: журнал без столбцов — подсказка про «＋ Столбец»',
     /Столбец/.test(dom.window.document.getElementById('content').textContent) && !dom.window.document.querySelector('.addg'));
+  t('S6: баннер «клеток нет» — понятная подсказка',
+    /Клеток для оценок нет/.test(dom.window.document.getElementById('content').textContent));
   t('S6: кнопка «＋ Столбец» вверху журнала', !!dom.window.document.querySelector('[data-act="addColumn"]'));
 
   /* добавляем первый столбец: дата + вид работы */
@@ -284,6 +286,8 @@ async function main() {
   let db6b = getDb(dom.window);
   t('S6: оценка в базе — в своём столбце',
     db6b.grades.length === 1 && db6b.grades[0].studentId === 'st1' && db6b.grades[0].value === 5 && db6b.grades[0].date === '2027-01-15');
+  const filledTd = Array.from(dom.window.document.querySelectorAll('#content td')).find(td => td.querySelector('.chip'));
+  t('S6: «+» остаётся в заполненной ячейке', !!(filledTd && filledTd.querySelector('.addg')));
 
   /* второй столбец: оценка не смещается на соседнюю дату */
   dom.window.document.querySelector('[data-act="addColumn"]').click();
@@ -293,7 +297,7 @@ async function main() {
   await waitFor(() => dom.window.document.querySelectorAll('.colh').length === 2);
   t('S6: второй столбец добавлен', true);
   t('S6: первая оценка осталась в своём столбце', dom.window.document.querySelectorAll('.chip').length === 1);
-  dom.window.document.querySelector('.addg').click(); /* пустая ячейка второго столбца */
+  dom.window.document.querySelector('.addg[data-date="2027-02-20"]').click(); /* ячейка второго столбца */
   await waitFor(() => dom.window.document.querySelector('.gsel'));
   t('S6: окно оценки — дата второго столбца', dom.window.document.getElementById('f_date').value === '2027-02-20');
   dom.window.document.querySelector('#modal .v4').click();
@@ -319,7 +323,7 @@ async function main() {
   dom.window.document.getElementById('f_date').value = past2;
   dom.window.document.querySelector('[data-m="save"]').click();
   await waitFor(() => dom.window.document.querySelectorAll('.colh').length === 3);
-  dom.window.document.querySelector('.addg').click(); /* единственная пустая ячейка */
+  dom.window.document.querySelector(`.addg[data-date="${past2}"]`).click(); /* ячейка столбца past2 */
   await waitFor(() => dom.window.document.querySelector('#modal [data-gv="dot"]'));
   t('S6: в окне оценки есть кнопка «•» (точка)', true);
   dom.window.document.querySelector('#modal [data-gv="dot"]').click();
@@ -334,7 +338,7 @@ async function main() {
   dom.window.document.getElementById('f_date').value = today6;
   dom.window.document.querySelector('[data-m="save"]').click();
   await waitFor(() => dom.window.document.querySelectorAll('.colh').length === 4);
-  dom.window.document.querySelector('.addg').click(); /* пустая ячейка сегодняшнего столбца */
+  dom.window.document.querySelector(`.addg[data-date="${today6}"]`).click(); /* ячейка сегодняшнего столбца */
   await waitFor(() => dom.window.document.querySelector('#modal [data-gv="dot"]'));
   dom.window.document.querySelector('#modal [data-gv="dot"]').click();
   dom.window.document.querySelector('[data-m="save"]').click();
