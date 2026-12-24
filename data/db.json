@@ -1142,16 +1142,6 @@
       "typeId": "u_b3n3hpuz",
       "date": "2026-12-24",
       "comment": ""
-    },
-    {
-      "id": "u_n929hpzl",
-      "studentId": "u_7ny3t8qg",
-      "subjectId": "u_2k8cm9c5",
-      "value": 2,
-      "value2": null,
-      "typeId": "u_b3n3hpuz",
-      "date": "2026-12-24",
-      "comment": ""
     }
   ],
   "settings": {},
@@ -1217,13 +1207,6 @@
       "classId": "u_6o0owexk",
       "subjectId": "u_kwpgqnct",
       "date": "2026-12-23",
-      "typeId": "u_b3n3hpuz"
-    },
-    {
-      "id": "u_thl62jng",
-      "classId": "u_6o0owexk",
-      "subjectId": "u_2k8cm9c5",
-      "date": "2026-12-24",
       "typeId": "u_b3n3hpuz"
     }
   ]
