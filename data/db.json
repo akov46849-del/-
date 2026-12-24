@@ -2002,6 +2002,16 @@
       "typeId": "u_7z27cn1h",
       "date": "2026-12-27",
       "comment": ""
+    },
+    {
+      "id": "u_5v1ym7na",
+      "studentId": "u_q24m607k",
+      "subjectId": "u_kwpgqnct",
+      "value": 3,
+      "value2": null,
+      "typeId": "u_7z27cn1h",
+      "date": "2026-12-27",
+      "comment": ""
     }
   ],
   "settings": {},
