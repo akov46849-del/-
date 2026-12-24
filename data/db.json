@@ -1872,6 +1872,16 @@
       "typeId": "u_kw2bx39u",
       "date": "2026-12-26",
       "comment": ""
+    },
+    {
+      "id": "u_3c0iz168",
+      "studentId": "u_7ql0bipv",
+      "subjectId": "u_kwpgqnct",
+      "value": 4,
+      "value2": null,
+      "typeId": "u_kw2bx39u",
+      "date": "2026-12-26",
+      "comment": ""
     }
   ],
   "settings": {},
