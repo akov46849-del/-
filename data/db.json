@@ -1242,6 +1242,16 @@
       "typeId": "u_b3n3hpuz",
       "date": "2026-12-24",
       "comment": ""
+    },
+    {
+      "id": "u_8cqzkbhb",
+      "studentId": "u_k95hsa7q",
+      "subjectId": "u_2k8cm9c5",
+      "value": 2,
+      "value2": null,
+      "typeId": "u_bules09u",
+      "date": "2026-12-24",
+      "comment": ""
     }
   ],
   "settings": {},
