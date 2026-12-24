@@ -2582,6 +2582,16 @@
       "typeId": "u_7z27cn1h",
       "date": "2026-12-29",
       "comment": ""
+    },
+    {
+      "id": "u_pgktorts",
+      "studentId": "u_2d3viexa",
+      "subjectId": "u_jf273u8q",
+      "value": 4,
+      "value2": null,
+      "typeId": "u_7z27cn1h",
+      "date": "2026-12-29",
+      "comment": ""
     }
   ],
   "settings": {},
