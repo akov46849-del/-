@@ -2242,106 +2242,6 @@
       "typeId": "u_rufj6p25",
       "date": "2026-12-27",
       "comment": ""
-    },
-    {
-      "id": "u_16zidy3m",
-      "studentId": "u_k95hsa7q",
-      "subjectId": "u_ftn84d3j",
-      "value": 2,
-      "value2": 2,
-      "typeId": "u_b3n3hpuz",
-      "date": "2026-12-28",
-      "comment": ""
-    },
-    {
-      "id": "u_3y007v2e",
-      "studentId": "u_0k7a5uzf",
-      "subjectId": "u_ftn84d3j",
-      "value": 2,
-      "value2": 2,
-      "typeId": "u_b3n3hpuz",
-      "date": "2026-12-28",
-      "comment": ""
-    },
-    {
-      "id": "u_ubgnx3uh",
-      "studentId": "u_n1h55snb",
-      "subjectId": "u_ftn84d3j",
-      "value": 2,
-      "value2": 2,
-      "typeId": "u_b3n3hpuz",
-      "date": "2026-12-28",
-      "comment": ""
-    },
-    {
-      "id": "u_h0tspl1s",
-      "studentId": "u_7ny3t8qg",
-      "subjectId": "u_ftn84d3j",
-      "value": 2,
-      "value2": null,
-      "typeId": "u_b3n3hpuz",
-      "date": "2026-12-28",
-      "comment": ""
-    },
-    {
-      "id": "u_2yaci1cr",
-      "studentId": "u_2d3viexa",
-      "subjectId": "u_ftn84d3j",
-      "value": 2,
-      "value2": null,
-      "typeId": "u_b3n3hpuz",
-      "date": "2026-12-28",
-      "comment": ""
-    },
-    {
-      "id": "u_pxw16jg6",
-      "studentId": "u_7ql0bipv",
-      "subjectId": "u_ftn84d3j",
-      "value": 2,
-      "value2": null,
-      "typeId": "u_b3n3hpuz",
-      "date": "2026-12-28",
-      "comment": ""
-    },
-    {
-      "id": "u_gcey0pm7",
-      "studentId": "u_fw1vi2x8",
-      "subjectId": "u_ftn84d3j",
-      "value": 2,
-      "value2": null,
-      "typeId": "u_b3n3hpuz",
-      "date": "2026-12-28",
-      "comment": ""
-    },
-    {
-      "id": "u_5w7v1aor",
-      "studentId": "u_p9nl29j4",
-      "subjectId": "u_ftn84d3j",
-      "value": 2,
-      "value2": null,
-      "typeId": "u_b3n3hpuz",
-      "date": "2026-12-28",
-      "comment": ""
-    },
-    {
-      "id": "u_ep1h7dii",
-      "studentId": "u_q24m607k",
-      "subjectId": "u_ftn84d3j",
-      "value": 2,
-      "value2": null,
-      "typeId": "u_b3n3hpuz",
-      "date": "2026-12-28",
-      "comment": ""
-    },
-    {
-      "id": "u_wax89wqx",
-      "studentId": "u_zw0ifyab",
-      "subjectId": "u_ftn84d3j",
-      "value": 2,
-      "value2": null,
-      "typeId": "u_b3n3hpuz",
-      "date": "2026-12-28",
-      "comment": ""
     }
   ],
   "settings": {},
@@ -2485,13 +2385,6 @@
       "subjectId": "u_ftn84d3j",
       "date": "2026-12-27",
       "typeId": "u_rufj6p25"
-    },
-    {
-      "id": "u_jven04u7",
-      "classId": "u_6o0owexk",
-      "subjectId": "u_ftn84d3j",
-      "date": "2026-12-28",
-      "typeId": "u_b3n3hpuz"
     }
   ]
 }
