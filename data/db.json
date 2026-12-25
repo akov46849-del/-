@@ -2682,6 +2682,16 @@
       "typeId": "u_b3n3hpuz",
       "date": "2026-12-25",
       "comment": ""
+    },
+    {
+      "id": "u_5erarzba",
+      "studentId": "u_2d3viexa",
+      "subjectId": "u_154r8zbf",
+      "value": 4,
+      "value2": null,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-25",
+      "comment": ""
     }
   ],
   "settings": {},
