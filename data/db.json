@@ -2662,6 +2662,26 @@
       "typeId": "u_b3n3hpuz",
       "date": "2026-12-25",
       "comment": ""
+    },
+    {
+      "id": "u_k7tqt7l5",
+      "studentId": "u_n1h55snb",
+      "subjectId": "u_154r8zbf",
+      "value": 5,
+      "value2": null,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-25",
+      "comment": ""
+    },
+    {
+      "id": "u_bqtt1drd",
+      "studentId": "u_7ny3t8qg",
+      "subjectId": "u_154r8zbf",
+      "value": 5,
+      "value2": null,
+      "typeId": "u_b3n3hpuz",
+      "date": "2026-12-25",
+      "comment": ""
     }
   ],
   "settings": {},
